@@ -10,7 +10,7 @@ Volumemixer per app voor Windows, bediend met een Korg nanoKONTROL2. Gemaakt als
 
 ## Installeren
 
-1. Download `NanoMixer.exe` bij [Releases](../../releases) en zet hem op een vaste plek.
+1. Open bij [Actions](../../actions/workflows/build.yml?query=branch%3Amain) de bovenste geslaagde run, download onderaan **NanoMixer**, pak hem uit en zet `NanoMixer.exe` op een vaste plek.
 2. Sluit Power Mixer af. De Korg-driver laat meestal maar één programma tegelijk toe.
 3. Start `NanoMixer.exe`. Windows kan waarschuwen omdat de app niet ondertekend is; kies dan *Meer informatie* en *Toch uitvoeren*.
 
@@ -49,4 +49,4 @@ dotnet run --project src/NanoMixer.App
 - `src/NanoMixer.Core`: de regels van de mixer, los van Windows en getest.
 - `src/NanoMixer.App`: vensters (Avalonia), geluid en MIDI (NAudio).
 
-Een tag zoals `v0.1.0` pushen bouwt de app en zet hem bij Releases.
+Elke push naar `main` bouwt en test de app. Een tag zoals `v0.1.0` zet hem ook bij Releases.
