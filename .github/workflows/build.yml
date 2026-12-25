@@ -40,7 +40,13 @@ jobs:
           $log = "$env:APPDATA/NanoMixer/nanomixer.log"
           if (Test-Path $log) { Get-Content $log }
           if ($app.HasExited) { throw "De app is gestopt met code $($app.ExitCode)" }
+          # Na aansluiten van de nanoKONTROL2 herstart de app zichzelf; de nieuwe moet wachten tot de oude weg is.
+          $next = Start-Process publish/NanoMixer.exe -ArgumentList "--restarted" -PassThru
+          Start-Sleep 4
           Stop-Process $app
+          Start-Sleep 6
+          if ($next.HasExited) { throw "De herstarte app nam het niet over" }
+          Stop-Process $next
       - uses: actions/upload-artifact@v7
         if: always()
         with:

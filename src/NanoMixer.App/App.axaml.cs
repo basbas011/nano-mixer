@@ -28,7 +28,9 @@ public sealed class App : Application
     private void Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        var host = new MixerHost(() => new WindowsAudio(), new NanoKontrolDevice(), new WindowsDesktop(), Path.Combine(Log.Folder, "config.json"));
+        var args = desktop.Args ?? [];
+        var controller = new NanoKontrolDevice(alreadyRestarted: args.Contains(Program.Restarted));
+        var host = new MixerHost(() => new WindowsAudio(), controller, new WindowsDesktop(), Path.Combine(Log.Folder, "config.json"));
         desktop.Exit += (_, _) => host.Dispose();
 
         _main = new MainWindow(host);
@@ -53,10 +55,16 @@ public sealed class App : Application
         tray.Clicked += (_, _) => ShowMain();
         TrayIcon.SetIcons(this, [tray]);
 
+        controller.RestartNeeded += () => Dispatcher.UIThread.Post(() =>
+        {
+            desktop.Exit += (_, _) => Program.StartAgain(hidden: !_main.IsVisible);
+            desktop.Shutdown();
+        });
         Program.ShowRequested += () => Dispatcher.UIThread.Post(ShowMain);
         host.Changed += () => Dispatcher.UIThread.Post(() => UpdateMiniBar(host));
         UpdateMiniBar(host);
-        if (!(desktop.Args ?? []).Contains("--tray") && !host.Snapshot.Config.StartMinimized) ShowMain();
+        var hidden = args.Contains("--tray") || (host.Snapshot.Config.StartMinimized && !args.Contains(Program.Restarted));
+        if (!hidden) ShowMain();
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

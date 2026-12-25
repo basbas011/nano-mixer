@@ -1,3 +1,4 @@
+using NanoMixer.App.Platform;
 using NanoMixer.Core;
 using NAudio;
 using NAudio.Midi;
@@ -6,8 +7,12 @@ namespace NanoMixer.App.Midi;
 
 /// <summary>De verbinding met de nanoKONTROL2: zoekt hem op, verbindt opnieuw en stuurt de lampjes.</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-public sealed class NanoKontrolDevice : IController
+public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
 {
+    private const string NotFound = "nanoKONTROL2 niet aangesloten";
+    private const string Busy = "nanoKONTROL2 is bezet; sluit Power Mixer of een ander MIDI-programma";
+    private readonly ReconnectPolicy _policy = new(alreadyRestarted);
+    private bool _busy;
     private readonly Lock _gate = new();
     private readonly Dictionary<int, bool> _leds = [];
     private MidiIn? _input;
@@ -17,9 +22,12 @@ public sealed class NanoKontrolDevice : IController
     private bool _sceneRequested;
     private volatile int _channel;
     private volatile bool _wrongMode;
-    private string _problem = "nanoKONTROL2 niet gevonden";
+    private string _problem = NotFound;
 
     public event Action<int, int>? ControlChanged;
+
+    /// <summary>De app moet opnieuw starten voordat Windows het apparaat laat zien.</summary>
+    public event Action? RestartNeeded;
 
     public ControllerStatus Status => _input is null ? new(false, _problem)
         : _wrongMode ? new(false, "nanoKONTROL2 staat in een DAW-stand; zet hem op CC (zie README)")
@@ -27,18 +35,30 @@ public sealed class NanoKontrolDevice : IController
 
     public void Poll()
     {
+        var onUsb = Usb.HasNanoKontrol2();
         var index = FindInput();
-        if (_input is not null)
+        if (_input is not null && index is null) Close();
+        if (_input is null && index is { } found) Open(found);
+
+        switch (_policy.Tick(onUsb, _input is not null))
         {
-            if (index is null) Close();
-            return;
+            case ConnectionAdvice.Unplugged:
+                Close();
+                _problem = NotFound;
+                break;
+            case ConnectionAdvice.Restart:
+                Log.Write($"nanoKONTROL2 zit in USB maar is niet te openen; opnieuw starten. {DescribePorts()}");
+                _problem = "nanoKONTROL2 aangesloten; de mixer start opnieuw om hem te verbinden";
+                RestartNeeded?.Invoke();
+                break;
+            case ConnectionAdvice.DriverProblem:
+                Log.Write($"nanoKONTROL2 zit in USB maar is ook na opnieuw starten niet te openen. {DescribePorts()}");
+                _problem = _busy ? Busy : "nanoKONTROL2 zit in USB, maar Windows geeft geen MIDI-poort (zie README, Korg-driver)";
+                break;
+            case ConnectionAdvice.Wait when _input is null:
+                _problem = onUsb ? "nanoKONTROL2 aangesloten; verbinden…" : NotFound;
+                break;
         }
-        if (index is null)
-        {
-            _problem = "nanoKONTROL2 niet gevonden";
-            return;
-        }
-        Open(index.Value);
     }
 
     public void Reconnect()
@@ -57,12 +77,12 @@ public sealed class NanoKontrolDevice : IController
             input.SysexMessageReceived += OnSysex;
             input.Start();
             _input = input;
-            _wrongMode = false;
+            _wrongMode = _busy = false;
         }
         catch (MmException e)
         {
             input?.Dispose();
-            _problem = "nanoKONTROL2 is bezet; sluit Power Mixer of een ander MIDI-programma";
+            _busy = true;
             Log.Error(e);
             return;
         }
@@ -175,6 +195,24 @@ public sealed class NanoKontrolDevice : IController
         _input = null;
     }
 
+    private static string DescribePorts() => "MIDI-ingangen: " + string.Join(", ", InputNames());
+
+    internal static IReadOnlyList<string> InputNames() =>
+        [.. Enumerable.Range(0, MidiIn.NumberOfDevices).Select(i => SafeName(() => MidiIn.DeviceInfo(i).ProductName)).OfType<string>()];
+
+    private static string? SafeName(Func<string> name)
+    {
+        try
+        {
+            return name();
+        }
+        catch (MmException)
+        {
+            // Net losgekoppeld.
+            return null;
+        }
+    }
+
     private static int? FindInput() => Find(MidiIn.NumberOfDevices, i => MidiIn.DeviceInfo(i).ProductName);
 
     private static int? FindOutput() => Find(MidiOut.NumberOfDevices, i => MidiOut.DeviceInfo(i).ProductName);
@@ -183,14 +221,7 @@ public sealed class NanoKontrolDevice : IController
     {
         for (var i = 0; i < count; i++)
         {
-            try
-            {
-                if (name(i).Contains(NanoKontrol2.DeviceName, StringComparison.OrdinalIgnoreCase)) return i;
-            }
-            catch (MmException)
-            {
-                // Net losgekoppeld.
-            }
+            if (SafeName(() => name(i))?.Contains(NanoKontrol2.DeviceName, StringComparison.OrdinalIgnoreCase) == true) return i;
         }
         return null;
     }

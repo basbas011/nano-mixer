@@ -32,6 +32,8 @@ De overige knoppen kies je zelf bij Instellingen.
 ## Als het niet werkt
 
 - **"staat in een DAW-stand"**: zet in de KORG KONTROL Editor *Control Mode* op *CC* en schrijf dat naar het apparaat. De mixer gaat uit van de fabrieksindeling van de knoppen.
+- **Pas aangesloten en nog niet verbonden**: wacht een seconde of tien. De Korg-driver laat een nieuw apparaat pas zien aan een programma dat opnieuw start, dus de mixer herstart zichzelf dan één keer.
+- **"Windows geeft geen MIDI-poort"**: de oude KORG USB-MIDI-driver botst met het nieuwe MIDI-onderdeel van Windows 11. [Microsoft raadt aan](https://devblogs.microsoft.com/windows-music-dev/windows-midi-services-rollout-known-issues-and-workarounds) die driver via *Instellingen > Apps* te verwijderen en de pc opnieuw te starten; de nanoKONTROL2 werkt dan met de driver van Windows zelf. Gebruik niet het losse hulpprogramma "Korg Driver Uninstaller".
 - **"is bezet"**: een ander programma gebruikt de nanoKONTROL2. Sluit het af en klik op de melding om opnieuw te verbinden.
 - Instellingen en logbestand staan in `%APPDATA%\NanoMixer`.
 
