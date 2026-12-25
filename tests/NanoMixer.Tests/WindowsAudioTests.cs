@@ -59,23 +59,28 @@ public sealed class WindowsAudioTests
     {
         Assert.NotNull(audio.ReadEndpoint(Endpoint.Master));
         audio.SetEndpointMute(Endpoint.Master, false);
-        var found = new List<float>();
-        foreach (var (session, master) in new[] { (1f, 1f), (0.25f, 1f), (1f, 0.5f) })
+        foreach (var (session, master, expectedSession, expectedMaster) in new[] { (1f, 1f, 0.5f, 0.5f), (0.25f, 1f, 0.125f, 0.125f), (1f, 0.5f, 0.5f, 0.25f) })
         {
             audio.SetSessionVolume(key, session);
             audio.SetEndpointVolume(Endpoint.Master, master);
-            Thread.Sleep(500);
-            // De eerste meting bevat nog geluid van vóór de verandering.
-            audio.ReadLevel(key);
-            audio.ReadLevel(Endpoint.Master);
-            Thread.Sleep(200);
-            found.Add(audio.ReadLevel(key));
-            found.Add(audio.ReadLevel(Endpoint.Master));
+            // Windows laat de meter van het hoofdvolume langzaam zakken.
+            WaitForLevel(() => audio.ReadLevel(key), expectedSession);
+            WaitForLevel(() => audio.ReadLevel(Endpoint.Master), expectedMaster);
         }
         audio.SetSessionMute(key, true);
-        found.Add(audio.ReadLevel(key));
+        WaitForLevel(() => audio.ReadLevel(key), 0);
         audio.SetSessionMute(key, false);
-        float[] expected = [0.5f, 0.5f, 0.125f, 0.125f, 0.5f, 0.25f, 0];
-        Assert.True(expected.Zip(found).All(p => Math.Abs(p.First - p.Second) < 0.03), $"verwacht {string.Join(" ", expected)}, gemeten {string.Join(" ", found)}");
+    }
+
+    private static void WaitForLevel(Func<float> read, float expected)
+    {
+        var level = 0f;
+        for (var i = 0; i < 100; i++)
+        {
+            Thread.Sleep(50);
+            level = read();
+            if (Math.Abs(level - expected) < 0.03) return;
+        }
+        Assert.Fail($"verwacht {expected}, gemeten {level}");
     }
 }
