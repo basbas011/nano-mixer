@@ -23,6 +23,8 @@ public sealed partial class StripView : UserControl
         AutomationProperties.SetName(KnobDial, $"Draaiknop {channel + 1}");
     }
 
+    public void ShowLevel(float level) => Meter.Show(level);
+
     public void Update(ControlState fader, ControlState knob, bool anySolo)
     {
         var empty = fader.Targets.Count == 0;

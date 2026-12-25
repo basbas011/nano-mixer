@@ -12,7 +12,7 @@ namespace NanoMixer.App.Ui;
 /// </summary>
 public sealed partial class MiniBar : Window
 {
-    private readonly Dictionary<int, (Control Root, AppIcon Icon, MiniFader Fader)> _items = [];
+    private readonly Dictionary<int, (Control Root, AppIcon Icon, MiniFader Fader, LevelMeter Meter)> _items = [];
     private readonly IMixer _mixer = null!;
 
     public MiniBar() => InitializeComponent();
@@ -28,6 +28,10 @@ public sealed partial class MiniBar : Window
         var changed = Coalesce.OnUiThread(Refresh);
         _mixer.Changed += changed;
         Closed += (_, _) => _mixer.Changed -= changed;
+        LevelFeed.Attach(this, _mixer, levels =>
+        {
+            foreach (var (channel, item) in _items) item.Meter.Show(levels[channel]);
+        });
         Refresh();
     }
 
@@ -38,10 +42,11 @@ public sealed partial class MiniBar : Window
         var icon = new AppIcon { Width = 20, Height = 20 };
         var mute = new Button { Content = icon, Padding = new(8, 2), Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Center, Focusable = false };
         mute.Click += (_, _) => _mixer.Do(e => e.ToggleMute(channel));
-        var fader = new MiniFader { Width = 48, Height = 16, Focusable = false };
+        var fader = new MiniFader { Width = 48, Height = 12, Focusable = false };
         fader.Moved += v => _mixer.Move(channel, v);
-        var root = new StackPanel { Children = { mute, fader }, VerticalAlignment = VerticalAlignment.Center };
-        _items[channel] = (root, icon, fader);
+        var meter = new LevelMeter { Width = 44, Height = 3 };
+        var root = new StackPanel { Children = { mute, fader, meter }, VerticalAlignment = VerticalAlignment.Center };
+        _items[channel] = (root, icon, fader, meter);
         Items.Children.Add(root);
     }
 

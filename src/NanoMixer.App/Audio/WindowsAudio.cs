@@ -151,6 +151,24 @@ public sealed class WindowsAudio : IAudioSystem
 
     public void SetEndpointMute(Endpoint endpoint, bool muted) => WithEndpoint(endpoint, v => v.Mute = muted);
 
+    // Windows meet vóór het volume; de meter laat zien wat er na de schuif overblijft.
+    public float ReadLevel(string key)
+    {
+        var level = 0f;
+        if (_sessions.TryGetValue(key, out var session))
+            WithSession(key, v => level = v.Mute ? 0 : session.Control.AudioMeterInformation.MasterPeakValue * v.Volume);
+        return level;
+    }
+
+    public float ReadLevel(Endpoint endpoint)
+    {
+        var level = 0f;
+        if (_endpoints.TryGetValue(endpoint, out var device))
+            WithEndpoint(endpoint, v => level = v.Mute ? 0
+                : device.AudioMeterInformation.MasterPeakValue * (endpoint == Endpoint.Master ? v.MasterVolumeLevelScalar : 1));
+        return level;
+    }
+
     private void WithSession(string key, Action<SimpleAudioVolume> action)
     {
         if (!_sessions.TryGetValue(key, out var session)) return;

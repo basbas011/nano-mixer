@@ -15,8 +15,14 @@ public interface IMixer
     /// <summary>De MIDI-ingangen die Windows nu meldt.</summary>
     IReadOnlyList<string> MidiDevices { get; }
 
+    /// <summary>Hoe hard elk kanaal nu klinkt, na het volume; 1 is de limiet.</summary>
+    IReadOnlyList<float> Levels { get; }
+
     /// <summary>Wordt vanaf een achtergrondthread aangeroepen.</summary>
     event Action? Changed;
+
+    /// <summary>Zolang hier iemand naar luistert worden de geluidsmeters bijgehouden. Komt van een achtergrondthread.</summary>
+    event Action? LevelsChanged;
 
     void Do(Action<MixerEngine> action);
 
@@ -30,6 +36,10 @@ public interface IAudioSystem : IAudioOutput, IDisposable
 {
     IReadOnlyList<AudioSession> ReadSessions();
     EndpointState? ReadEndpoint(Endpoint endpoint);
+
+    /// <summary>Het hardste punt sinds de vorige keer, zoals het klinkt na het volume; 1 is de limiet.</summary>
+    float ReadLevel(string key);
+    float ReadLevel(Endpoint endpoint);
 }
 
 public interface IController : IDisposable
@@ -63,6 +73,7 @@ public interface IDesktop
 public sealed class MixerHost : IMixer, IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan MeterInterval = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(2);
     private const int GameListEveryTicks = 30;
 
@@ -84,6 +95,7 @@ public sealed class MixerHost : IMixer, IDisposable
     private volatile MixerSnapshot _snapshot;
     private volatile ControllerStatus _status;
     private volatile IReadOnlyList<string> _midiDevices = [];
+    private volatile IReadOnlyList<float> _levels = new float[MixerConfig.ControlCount];
     private MixerConfig _saved;
     private DateTime _dirtySince = DateTime.MaxValue;
 
@@ -103,7 +115,9 @@ public sealed class MixerHost : IMixer, IDisposable
     public MixerSnapshot Snapshot => _snapshot;
     public ControllerStatus Controller => _status;
     public IReadOnlyList<string> MidiDevices => _midiDevices;
+    public IReadOnlyList<float> Levels => _levels;
     public event Action? Changed;
+    public event Action? LevelsChanged;
 
     private MixerEngine Engine { get; set; } = null!;
 
@@ -160,19 +174,37 @@ public sealed class MixerHost : IMixer, IDisposable
         var ticks = 0;
         var nextTick = Stopwatch.StartNew();
         var due = TimeSpan.Zero;
+        var meterDue = TimeSpan.Zero;
+        var unpublished = true;
         while (!_queue.IsCompleted)
         {
             var wait = due - nextTick.Elapsed;
             if (wait <= TimeSpan.Zero) wait = QuietAfterMove - Stopwatch.GetElapsedTime(_lastMove);
-            if (_queue.TryTake(out var action, wait > TimeSpan.Zero ? wait : TimeSpan.Zero)) Guard(action);
+            if (LevelsChanged is not null && meterDue - nextTick.Elapsed is var untilMeter && untilMeter < wait) wait = untilMeter;
+            if (_queue.TryTake(out var action, wait > TimeSpan.Zero ? wait : TimeSpan.Zero))
+            {
+                Guard(action);
+                unpublished = true;
+            }
             if (nextTick.Elapsed >= due && (Stopwatch.GetElapsedTime(_lastMove) > QuietAfterMove || nextTick.Elapsed >= due + MaxPostpone))
             {
                 if (ticks++ % GameListEveryTicks == 0) Guard(() => Engine.SetWindowsGames(_desktop.WindowsGames()));
                 Guard(() => Timed("geluid verversen", () => Refresh(audio)));
                 Guard(() => Timed("MIDI controleren", _controller.Poll));
                 due = nextTick.Elapsed + RefreshInterval;
+                unpublished = true;
             }
-            if (_queue.Count == 0) Guard(Publish);
+            if (_queue.Count == 0)
+            {
+                if (unpublished) Guard(Publish);
+                unpublished = false;
+                if (LevelsChanged is { } levelsChanged && nextTick.Elapsed >= meterDue)
+                {
+                    Guard(() => Timed("geluid meten", () => _levels = Engine.ReadLevels(audio.ReadLevel, audio.ReadLevel)));
+                    levelsChanged();
+                    meterDue = nextTick.Elapsed + MeterInterval;
+                }
+            }
             if (DateTime.UtcNow - _dirtySince > SaveDelay) Guard(Save);
         }
         Guard(Engine.Release);

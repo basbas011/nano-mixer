@@ -50,6 +50,19 @@ public sealed class MixerHostTests : IDisposable
         Assert.True(SpinWait.SpinUntil(() => _audio.Refreshes > before + 1, 3000));
     }
 
+    [Fact]
+    public void Geluidsmeters_lopen_alleen_als_iemand_kijkt()
+    {
+        Thread.Sleep(200);
+        Assert.Equal(0, _host.Levels[0]);
+        var count = 0;
+        void Count() => Interlocked.Increment(ref count);
+        _host.LevelsChanged += Count;
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref count) >= 10, 3000));
+        Assert.Equal(0.25f, _host.Levels[0]);
+        _host.LevelsChanged -= Count;
+    }
+
     public void Dispose()
     {
         _host.Dispose();
@@ -74,6 +87,8 @@ public sealed class MixerHostTests : IDisposable
             Volumes.Enqueue(volume);
         }
 
+        public float ReadLevel(string key) => 0.25f;
+        public float ReadLevel(Endpoint endpoint) => 0;
         public EndpointState? ReadEndpoint(Endpoint endpoint) => null;
         public void SetSessionMute(string key, bool muted) { }
         public void SetSessionBalance(string key, float balance) { }

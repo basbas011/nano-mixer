@@ -29,6 +29,23 @@ public sealed class UiTests
     [Fact]
     public Task Minibalk() => Run(mixer => new MiniBar(mixer, () => { }), "minibalk");
 
+    [Fact]
+    public void Geluidsmeter_is_even_rood_bij_de_limiet_en_zakt_rustig()
+    {
+        var meter = new LevelMeter();
+        meter.Show(0.5f);
+        Assert.InRange(meter.Length, 0.85, 0.9);
+        Assert.False(meter.AtLimit);
+        meter.Show(1);
+        Assert.True(meter.AtLimit);
+        meter.Show(0);
+        Assert.True(meter.AtLimit);
+        Assert.InRange(meter.Length, 0.9, 0.99);
+        for (var i = 0; i < 30; i++) meter.Show(0);
+        Assert.False(meter.AtLimit);
+        Assert.Equal(0, meter.Length, 3);
+    }
+
     private static Task Run(Func<IMixer, Window> create, string name) => Session.Value.Dispatch(() =>
     {
         var mixer = new FakeMixer();
@@ -76,13 +93,16 @@ internal sealed class FakeMixer : IMixer
     public MixerSnapshot Snapshot { get; private set; }
     public ControllerStatus Controller => new(true, "nanoKONTROL2 verbonden");
     public IReadOnlyList<string> MidiDevices => ["nanoKONTROL2 1 SLIDER/KNOB", "loopMIDI Port"];
+    public IReadOnlyList<float> Levels { get; } = [.. Enumerable.Range(0, 16).Select(i => i == 3 ? 1f : 0.5f / (i + 1))];
     public event Action? Changed;
+    public event Action? LevelsChanged;
 
     public void Do(Action<MixerEngine> action)
     {
         action(_engine);
         Snapshot = _engine.Snapshot();
         Changed?.Invoke();
+        LevelsChanged?.Invoke();
     }
 
     public void Move(int control, double position) => Do(e => e.SetPosition(control, position));

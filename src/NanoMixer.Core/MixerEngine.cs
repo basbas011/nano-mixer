@@ -203,6 +203,17 @@ public sealed class MixerEngine
             _endpoints.TryGetValue(Endpoint.Master, out var output) ? output.Name : null);
     }
 
+    /// <summary>Het niveau per kanaal: de hardste van alles wat eraan gekoppeld is.</summary>
+    public float[] ReadLevels(Func<string, float> session, Func<Endpoint, float> endpoint)
+    {
+        var levels = new float[MixerConfig.ControlCount];
+        for (var i = 0; i < levels.Length; i++)
+            foreach (var e in EndpointsOf(i)) levels[i] = Math.Max(levels[i], endpoint(e));
+        foreach (var s in _sessions.Values)
+            if (Owner(s) is { } owner) levels[owner] = Math.Max(levels[owner], session(s.Key));
+        return levels;
+    }
+
     public float VolumeFor(double position) =>
         // Windows werkt met een lineaire factor; het oor niet. Kwadrateren maakt halverwege ook half zo hard.
         (float)(Config.Curve == VolumeCurve.Natural ? position * position : position);

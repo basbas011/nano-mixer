@@ -38,6 +38,10 @@ public sealed partial class MainWindow : Window
             // Verborgen in het systeemvak hoeft er niets getekend te worden.
             if (IsVisible) Refresh();
         });
+        LevelFeed.Attach(this, _mixer, levels =>
+        {
+            for (var i = 0; i < _strips.Count; i++) _strips[i].ShowLevel(levels[i]);
+        });
         Refresh();
     }
 

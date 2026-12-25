@@ -23,6 +23,7 @@
           <Button x:Name="AssignKey" Classes="flat key" Content="R" ToolTip.Tip="App koppelen" />
         </StackPanel>
         <ui:Fader x:Name="FaderDial" Width="44" MinHeight="180" />
+        <ui:LevelMeter x:Name="Meter" Orientation="Vertical" Width="6" ToolTip.Tip="Geluid; rood is de limiet" />
       </StackPanel>
     </DockPanel>
   </Border>

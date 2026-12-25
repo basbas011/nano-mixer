@@ -6,6 +6,7 @@ Volumemixer per app voor Windows, bediend met een Korg nanoKONTROL2. Gemaakt als
 - **8 draaiknoppen**: balans links/rechts van de schuif eronder, balans van al het geluid, of het volume van nog een app.
 - **Games** worden vanzelf herkend aan hun installatiemap (Steam, Epic, Xbox, GOG, EA, Ubisoft, Riot…) en aan de gamelijst van Windows. Klopt het niet, dan pas je het aan bij Instellingen.
 - **Gaat mee met je uitvoer**: wissel je in Windows van koptelefoon naar speakers, dan krijgt het nieuwe apparaat de stand van je schuiven.
+- **Geluidsmeters**: naast elke schuif en in de mini-balk zie je in groen hoe hard elk kanaal klinkt; rood betekent dat het geluid de limiet raakt. De microfoon beweegt alleen mee als een programma hem gebruikt.
 - **Mini-schuifjes bij de taakbalk**: klik op een icoon om te dempen, rechtsklik om de mixer te openen, sleep aan het streepje links om te verplaatsen.
 
 ## Installeren
