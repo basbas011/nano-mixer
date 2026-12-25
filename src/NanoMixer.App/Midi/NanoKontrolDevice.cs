@@ -119,7 +119,7 @@ public sealed class NanoKontrolDevice : IController
         {
             lock (_gate)
             {
-                if (!_ledControl || _originalScene is not null) return;
+                if (!_ledControl || _output is null || _originalScene is not null) return;
                 if (NanoKontrol2.WithLedMode(message, external: true) is not { } scene) return;
                 _originalScene = message;
                 Send(scene);

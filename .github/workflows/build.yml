@@ -21,7 +21,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      # Een nep-geluidskaart, zodat de tests met echte Windows-geluidsstromen werken.
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1.0.6
       - run: dotnet test
+        env:
+          NANOMIXER_AUDIO: 1
       - run: dotnet publish src/NanoMixer.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
       - name: Start de app en kijk of hij blijft draaien
         shell: pwsh

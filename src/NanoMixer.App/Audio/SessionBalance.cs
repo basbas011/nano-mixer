@@ -32,5 +32,16 @@ public static class SessionBalance
         channels.SetChannelVolume(1, right, Guid.Empty);
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static (float Left, float Right)? Get(AudioSessionControl session)
+    {
+        if (SessionField?.GetValue(session) is not IChannelAudioVolume channels) return null;
+        channels.GetChannelCount(out var count);
+        if (count < 2) return null;
+        channels.GetChannelVolume(0, out var left);
+        channels.GetChannelVolume(1, out var right);
+        return (left, right);
+    }
+
     public static (float Left, float Right) Factors(float balance) => (Math.Min(1, 1 - balance), Math.Min(1, 1 + balance));
 }
