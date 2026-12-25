@@ -59,6 +59,17 @@ public sealed class CoreTests
     }
 
     [Fact]
+    public void Midi_apparaat_wordt_op_naam_gevonden_of_zelf_gekozen()
+    {
+        string?[] inputs = ["loopMIDI Port", null, "nanoKONTROL2 1 SLIDER/KNOB"];
+        Assert.Equal(2, NanoKontrol2.FindInput(inputs, null));
+        Assert.Equal(0, NanoKontrol2.FindInput(inputs, "loopMIDI Port"));
+        Assert.Null(NanoKontrol2.FindInput(inputs, "weg"));
+        Assert.Equal(1, NanoKontrol2.FindOutput(["Microsoft GS Wavetable Synth", "nanoKONTROL2 1 CTRL"], inputs[2]!));
+        Assert.Null(NanoKontrol2.FindOutput(["Microsoft GS Wavetable Synth"], "loopMIDI Port"));
+    }
+
+    [Fact]
     public void NAudio_heeft_nog_het_veld_voor_balans_per_app() => Assert.NotNull(SessionBalance.SessionField);
 
     [Theory]

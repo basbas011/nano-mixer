@@ -31,6 +31,22 @@ public static class NanoKontrol2
         (MarkerSet, "Marker Set"), (MarkerLeft, "Marker links"), (MarkerRight, "Marker rechts"),
     ];
 
+    /// <summary>Kiest de MIDI-ingang: de naam die de gebruiker koos, of anders de eerste die op een nanoKONTROL2 lijkt.</summary>
+    public static int? FindInput(IReadOnlyList<string?> names, string? chosen) => IndexOf(names, n => chosen is null ? IsNanoKontrol2(n) : n == chosen);
+
+    /// <summary>Kiest de uitgang voor de lampjes die bij de ingang hoort.</summary>
+    public static int? FindOutput(IReadOnlyList<string?> names, string input) =>
+        IndexOf(names, n => n == input) ?? (IsNanoKontrol2(input) ? IndexOf(names, IsNanoKontrol2) : null);
+
+    private static bool IsNanoKontrol2(string name) => name.Contains(DeviceName, StringComparison.OrdinalIgnoreCase);
+
+    private static int? IndexOf(IReadOnlyList<string?> names, Func<string, bool> match)
+    {
+        for (var i = 0; i < names.Count; i++)
+            if (names[i] is { } name && match(name)) return i;
+        return null;
+    }
+
     /// <summary>Schuif 0-7 of draaiknop 8-15 bij een controllernummer, of null als het een knop is.</summary>
     public static int? ControlIndex(int cc) => cc switch
     {

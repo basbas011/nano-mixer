@@ -30,6 +30,8 @@ public sealed partial class SettingsWindow : Window
 
     private readonly IMixer _mixer = null!;
     private string _shown = "";
+    private List<string?> _midi = [];
+    private bool _fillingMidi;
 
     public SettingsWindow() => InitializeComponent();
 
@@ -51,10 +53,38 @@ public sealed partial class SettingsWindow : Window
 
         AddFolder.Click += async (_, _) => await PickFolder();
         DoneButton.Click += (_, _) => Close();
-        void Changed() => Dispatcher.UIThread.Post(RefreshGames);
+        MidiBox.SelectionChanged += (_, _) =>
+        {
+            if (_fillingMidi || MidiBox.SelectedIndex < 0) return;
+            var device = _midi[MidiBox.SelectedIndex];
+            Edit(c => c with { MidiDevice = device });
+        };
+        void Changed() => Dispatcher.UIThread.Post(() =>
+        {
+            RefreshMidi();
+            RefreshGames();
+        });
         _mixer.Changed += Changed;
         Closed += (_, _) => _mixer.Changed -= Changed;
+        RefreshMidi();
         RefreshGames();
+    }
+
+    private void RefreshMidi()
+    {
+        var devices = _mixer.MidiDevices;
+        MidiNote.Text = devices.Count == 0
+            ? "Windows meldt nu geen enkel MIDI-apparaat."
+            : "Windows meldt: " + string.Join(", ", devices) + ".";
+        var chosen = _mixer.Snapshot.Config.MidiDevice;
+        // Een gekozen apparaat blijft in de lijst staan, ook als het even los is.
+        List<string?> options = [null, .. devices.Concat(chosen is null ? [] : [chosen]).Distinct()];
+        if (_midi.Count > 0 && options.SequenceEqual(_midi)) return;
+        _fillingMidi = true;
+        _midi = options;
+        MidiBox.ItemsSource = options.Select(o => o ?? "Zoek zelf de nanoKONTROL2").ToList();
+        MidiBox.SelectedIndex = options.IndexOf(chosen);
+        _fillingMidi = false;
     }
 
     private void Edit(Func<MixerConfig, MixerConfig> change) => _mixer.Do(e => e.UpdateConfig(change(e.Config)));

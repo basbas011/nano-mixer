@@ -75,6 +75,7 @@ internal sealed class FakeMixer : IMixer
 
     public MixerSnapshot Snapshot { get; private set; }
     public ControllerStatus Controller => new(true, "nanoKONTROL2 verbonden");
+    public IReadOnlyList<string> MidiDevices => ["nanoKONTROL2 1 SLIDER/KNOB", "loopMIDI Port"];
     public event Action? Changed;
 
     public void Do(Action<MixerEngine> action)

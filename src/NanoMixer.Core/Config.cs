@@ -101,6 +101,9 @@ public sealed record MixerConfig
     /// <summary>Zet de nanoKONTROL2 tijdelijk in de stand waarin deze app de lampjes bestuurt.</summary>
     public bool ControlLeds { get; init; } = true;
 
+    /// <summary>Naam van de MIDI-ingang; null zoekt zelf naar de nanoKONTROL2.</summary>
+    public string? MidiDevice { get; init; }
+
     public bool StartMinimized { get; init; }
 
     /// <summary>Toont de kleine schuifjes bij de taakbalk.</summary>

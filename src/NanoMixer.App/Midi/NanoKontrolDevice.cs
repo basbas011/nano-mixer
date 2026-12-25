@@ -13,6 +13,7 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
     private const string Busy = "nanoKONTROL2 is bezet; sluit Power Mixer of een ander MIDI-programma";
     private readonly ReconnectPolicy _policy = new(alreadyRestarted);
     private bool _busy;
+    private string? _device;
     private readonly Lock _gate = new();
     private readonly Dictionary<int, bool> _leds = [];
     private MidiIn? _input;
@@ -31,14 +32,25 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
 
     public ControllerStatus Status => _input is null ? new(false, _problem)
         : _wrongMode ? new(false, "nanoKONTROL2 staat in een DAW-stand; zet hem op CC (zie README)")
-        : new(true, "nanoKONTROL2 verbonden");
+        : new(true, _device is null ? "nanoKONTROL2 verbonden" : $"{_device} verbonden");
+
+    public IReadOnlyList<string> Devices { get; private set; } = [];
+
+    public void SetDevice(string? name)
+    {
+        if (_device == name) return;
+        _device = name;
+        Close();
+    }
 
     public void Poll()
     {
         var onUsb = Usb.HasNanoKontrol2();
-        var index = FindInput();
+        var names = InputNames();
+        Devices = [.. names.OfType<string>().Distinct()];
+        var index = NanoKontrol2.FindInput(names, _device);
         if (_input is not null && index is null) Close();
-        if (_input is null && index is { } found) Open(found);
+        if (_input is null && index is { } found) Open(found, names[found]!);
 
         switch (_policy.Tick(onUsb, _input is not null))
         {
@@ -67,7 +79,7 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
         Poll();
     }
 
-    private void Open(int index)
+    private void Open(int index, string name)
     {
         MidiIn? input = null;
         try
@@ -89,7 +101,7 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
 
         try
         {
-            if (FindOutput() is { } output) _output = new MidiOut(output);
+            if (NanoKontrol2.FindOutput(OutputNames(), name) is { } output) _output = new MidiOut(output);
         }
         catch (MmException e)
         {
@@ -195,35 +207,28 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
         _input = null;
     }
 
-    private static string DescribePorts() => "MIDI-ingangen: " + string.Join(", ", InputNames());
+    private static string DescribePorts() => "MIDI-ingangen: " + string.Join(", ", InputNames().Select(n => n ?? "(onleesbaar)"));
 
-    internal static IReadOnlyList<string> InputNames() =>
-        [.. Enumerable.Range(0, MidiIn.NumberOfDevices).Select(i => SafeName(() => MidiIn.DeviceInfo(i).ProductName)).OfType<string>()];
+    /// <summary>De namen op volgorde van apparaatnummer; null als een apparaat net is losgekoppeld.</summary>
+    internal static List<string?> InputNames() => Names(MidiIn.NumberOfDevices, i => MidiIn.DeviceInfo(i).ProductName);
 
-    private static string? SafeName(Func<string> name)
+    private static List<string?> OutputNames() => Names(MidiOut.NumberOfDevices, i => MidiOut.DeviceInfo(i).ProductName);
+
+    private static List<string?> Names(int count, Func<int, string> name)
     {
-        try
-        {
-            return name();
-        }
-        catch (MmException)
-        {
-            // Net losgekoppeld.
-            return null;
-        }
-    }
-
-    private static int? FindInput() => Find(MidiIn.NumberOfDevices, i => MidiIn.DeviceInfo(i).ProductName);
-
-    private static int? FindOutput() => Find(MidiOut.NumberOfDevices, i => MidiOut.DeviceInfo(i).ProductName);
-
-    private static int? Find(int count, Func<int, string> name)
-    {
+        var names = new List<string?>();
         for (var i = 0; i < count; i++)
         {
-            if (SafeName(() => name(i))?.Contains(NanoKontrol2.DeviceName, StringComparison.OrdinalIgnoreCase) == true) return i;
+            try
+            {
+                names.Add(name(i));
+            }
+            catch (MmException)
+            {
+                names.Add(null);
+            }
         }
-        return null;
+        return names;
     }
 
     public void Dispose() => Close();

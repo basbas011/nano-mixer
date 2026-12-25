@@ -12,6 +12,9 @@ public interface IMixer
     MixerSnapshot Snapshot { get; }
     ControllerStatus Controller { get; }
 
+    /// <summary>De MIDI-ingangen die Windows nu meldt.</summary>
+    IReadOnlyList<string> MidiDevices { get; }
+
     /// <summary>Wordt vanaf een achtergrondthread aangeroepen.</summary>
     event Action? Changed;
 
@@ -29,6 +32,7 @@ public interface IAudioSystem : IAudioOutput, IDisposable
 public interface IController : IDisposable
 {
     ControllerStatus Status { get; }
+    IReadOnlyList<string> Devices { get; }
 
     /// <summary>Wordt vanaf de MIDI-thread aangeroepen met controllernummer en waarde (0-127).</summary>
     event Action<int, int>? ControlChanged;
@@ -36,6 +40,9 @@ public interface IController : IDisposable
     void Poll();
     void Reconnect();
     void SetLedControl(bool enabled);
+
+    /// <param name="name">Een naam uit <see cref="Devices"/>, of null om zelf te zoeken.</param>
+    void SetDevice(string? name);
     void SetLed(int cc, bool on);
 }
 
@@ -64,6 +71,7 @@ public sealed class MixerHost : IMixer, IDisposable
     private readonly Thread _thread;
     private volatile MixerSnapshot _snapshot;
     private volatile ControllerStatus _status;
+    private volatile IReadOnlyList<string> _midiDevices = [];
     private MixerConfig _saved;
     private DateTime _dirtySince = DateTime.MaxValue;
 
@@ -82,6 +90,7 @@ public sealed class MixerHost : IMixer, IDisposable
 
     public MixerSnapshot Snapshot => _snapshot;
     public ControllerStatus Controller => _status;
+    public IReadOnlyList<string> MidiDevices => _midiDevices;
     public event Action? Changed;
 
     private MixerEngine Engine { get; set; } = null!;
@@ -168,6 +177,7 @@ public sealed class MixerHost : IMixer, IDisposable
     private void Publish()
     {
         var snapshot = Engine.Snapshot();
+        _controller.SetDevice(snapshot.Config.MidiDevice);
         _controller.SetLedControl(snapshot.Config.ControlLeds);
         foreach (var (cc, button) in snapshot.Config.Buttons)
         {
@@ -184,6 +194,7 @@ public sealed class MixerHost : IMixer, IDisposable
         if (!ReferenceEquals(snapshot.Config, _saved) && _dirtySince == DateTime.MaxValue) _dirtySince = DateTime.UtcNow;
         _snapshot = snapshot;
         _status = _controller.Status;
+        _midiDevices = _controller.Devices;
         Changed?.Invoke();
     }
 
