@@ -2,7 +2,7 @@ name: Bouwen
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/schermcheck]
     tags: ["v*"]
   pull_request:
 
@@ -37,6 +37,8 @@ jobs:
           $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $shot.Save("$PWD/scherm.png")
+          $m = New-Object System.IO.MemoryStream; $shot.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          $t = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $t.Length; $i += 4000) { "B64:" + $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) }
           $log = "$env:APPDATA/NanoMixer/nanomixer.log"
           if (Test-Path $log) { Get-Content $log }
           if ($app.HasExited) { throw "De app is gestopt met code $($app.ExitCode)" }
