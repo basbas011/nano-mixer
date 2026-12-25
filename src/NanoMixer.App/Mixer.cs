@@ -19,6 +19,9 @@ public interface IMixer
     event Action? Changed;
 
     void Do(Action<MixerEngine> action);
+
+    /// <summary>Beweegt een schuif of draaiknop. Loopt Windows achter, dan telt alleen de laatste stand.</summary>
+    void Move(int control, double position);
     void Press(ButtonActionKind kind);
     void Reconnect();
 }
@@ -63,12 +66,21 @@ public sealed class MixerHost : IMixer, IDisposable
     private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(2);
     private const int GameListEveryTicks = 30;
 
+    // Het verversen kan op sommige pc's lang duren. Tijdens het schuiven wachten we daar dus mee, maar niet eindeloos.
+    private static readonly TimeSpan QuietAfterMove = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan MaxPostpone = TimeSpan.FromSeconds(5);
+    private const int SlowMilliseconds = 50;
+
     private readonly BlockingCollection<Action> _queue = [];
     private readonly Func<IAudioSystem> _createAudio;
     private readonly IController _controller;
     private readonly IDesktop _desktop;
     private readonly string _configPath;
     private readonly Thread _thread;
+    private readonly Lock _movesGate = new();
+    private readonly Dictionary<int, double> _moves = [];
+    private long _lastMove;
+    private readonly Dictionary<string, long> _slowest = [];
     private volatile MixerSnapshot _snapshot;
     private volatile ControllerStatus _status;
     private volatile IReadOnlyList<string> _midiDevices = [];
@@ -97,6 +109,32 @@ public sealed class MixerHost : IMixer, IDisposable
 
     public void Do(Action<MixerEngine> action) => Post(() => action(Engine));
 
+    public void Move(int control, double position)
+    {
+        lock (_movesGate)
+        {
+            var waiting = _moves.Count > 0;
+            _moves[control] = position;
+            if (waiting) return;
+        }
+        Post(ApplyMoves);
+    }
+
+    private void ApplyMoves()
+    {
+        KeyValuePair<int, double>[] moves;
+        lock (_movesGate)
+        {
+            moves = [.. _moves];
+            _moves.Clear();
+        }
+        _lastMove = Stopwatch.GetTimestamp();
+        Timed("schuiven", () =>
+        {
+            foreach (var (control, position) in moves) Engine.SetPosition(control, position);
+        });
+    }
+
     public void Press(ButtonActionKind kind) => Post(() => Press(new ButtonAction(kind)));
 
     public void Reconnect() => Post(_controller.Reconnect);
@@ -117,7 +155,7 @@ public sealed class MixerHost : IMixer, IDisposable
     {
         using var audio = _createAudio();
         Engine = new MixerEngine(audio, _saved);
-        _controller.ControlChanged += (cc, value) => Post(() => OnControlChange(cc, value));
+        _controller.ControlChanged += OnControlChange;
 
         var ticks = 0;
         var nextTick = Stopwatch.StartNew();
@@ -125,12 +163,13 @@ public sealed class MixerHost : IMixer, IDisposable
         while (!_queue.IsCompleted)
         {
             var wait = due - nextTick.Elapsed;
+            if (wait <= TimeSpan.Zero) wait = QuietAfterMove - Stopwatch.GetElapsedTime(_lastMove);
             if (_queue.TryTake(out var action, wait > TimeSpan.Zero ? wait : TimeSpan.Zero)) Guard(action);
-            if (nextTick.Elapsed >= due)
+            if (nextTick.Elapsed >= due && (Stopwatch.GetElapsedTime(_lastMove) > QuietAfterMove || nextTick.Elapsed >= due + MaxPostpone))
             {
                 if (ticks++ % GameListEveryTicks == 0) Guard(() => Engine.SetWindowsGames(_desktop.WindowsGames()));
-                Guard(() => Refresh(audio));
-                Guard(_controller.Poll);
+                Guard(() => Timed("geluid verversen", () => Refresh(audio)));
+                Guard(() => Timed("MIDI controleren", _controller.Poll));
                 due = nextTick.Elapsed + RefreshInterval;
             }
             if (_queue.Count == 0) Guard(Publish);
@@ -148,14 +187,11 @@ public sealed class MixerHost : IMixer, IDisposable
 
     private void OnControlChange(int cc, int value)
     {
-        if (NanoKontrol2.ControlIndex(cc) is { } control)
+        if (NanoKontrol2.ControlIndex(cc) is { } control) Move(control, value / 127.0);
+        else if (value > 0) Post(() =>
         {
-            Engine.SetPosition(control, value / 127.0);
-        }
-        else if (value > 0 && Engine.Config.Buttons.TryGetValue(cc, out var button))
-        {
-            Press(button);
-        }
+            if (Engine.Config.Buttons.TryGetValue(cc, out var button)) Press(button);
+        });
     }
 
     private void Press(ButtonAction button)
@@ -205,6 +241,17 @@ public sealed class MixerHost : IMixer, IDisposable
         var config = Engine.Config;
         ConfigStore.Save(_configPath, config);
         _saved = config;
+    }
+
+    /// <summary>Schrijft op als iets traag is, zodat vertraging op een pc terug te vinden is.</summary>
+    private void Timed(string name, Action action)
+    {
+        var start = Stopwatch.GetTimestamp();
+        action();
+        var elapsed = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        if (elapsed < SlowMilliseconds || elapsed < _slowest.GetValueOrDefault(name) * 2) return;
+        _slowest[name] = elapsed;
+        Log.Write($"Traag: {name} duurde {elapsed} ms");
     }
 
     private static void Guard(Action action)

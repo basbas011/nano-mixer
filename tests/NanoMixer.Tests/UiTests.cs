@@ -85,6 +85,7 @@ internal sealed class FakeMixer : IMixer
         Changed?.Invoke();
     }
 
+    public void Move(int control, double position) => Do(e => e.SetPosition(control, position));
     public void Press(ButtonActionKind kind) { }
     public void Reconnect() { }
 }

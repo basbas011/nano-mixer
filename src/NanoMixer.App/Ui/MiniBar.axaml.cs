@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using NanoMixer.Core;
 
 namespace NanoMixer.App.Ui;
@@ -26,9 +25,9 @@ public sealed partial class MiniBar : Window
         {
             if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed) open();
         };
-        void Changed() => Dispatcher.UIThread.Post(Refresh);
-        _mixer.Changed += Changed;
-        Closed += (_, _) => _mixer.Changed -= Changed;
+        var changed = Coalesce.OnUiThread(Refresh);
+        _mixer.Changed += changed;
+        Closed += (_, _) => _mixer.Changed -= changed;
         Refresh();
     }
 
@@ -40,7 +39,7 @@ public sealed partial class MiniBar : Window
         var mute = new Button { Content = icon, Padding = new(8, 2), Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Center, Focusable = false };
         mute.Click += (_, _) => _mixer.Do(e => e.ToggleMute(channel));
         var fader = new MiniFader { Width = 48, Height = 16, Focusable = false };
-        fader.Moved += v => _mixer.Do(e => e.SetPosition(channel, v));
+        fader.Moved += v => _mixer.Move(channel, v);
         var root = new StackPanel { Children = { mute, fader }, VerticalAlignment = VerticalAlignment.Center };
         _items[channel] = (root, icon, fader);
         Items.Children.Add(root);

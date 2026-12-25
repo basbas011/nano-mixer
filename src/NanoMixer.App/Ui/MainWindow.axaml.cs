@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
 using NanoMixer.Core;
 
 namespace NanoMixer.App.Ui;
@@ -29,8 +28,16 @@ public sealed partial class MainWindow : Window
         MasterMute.Click += (_, _) => _mixer.Press(ButtonActionKind.MuteMaster);
         MicrophoneMute.Click += (_, _) => _mixer.Press(ButtonActionKind.MuteMicrophone);
 
-        Opened += (_, _) => FitToScreen();
-        _mixer.Changed += () => Dispatcher.UIThread.Post(Refresh);
+        Opened += (_, _) =>
+        {
+            FitToScreen();
+            Refresh();
+        };
+        _mixer.Changed += Coalesce.OnUiThread(() =>
+        {
+            // Verborgen in het systeemvak hoeft er niets getekend te worden.
+            if (IsVisible) Refresh();
+        });
         Refresh();
     }
 

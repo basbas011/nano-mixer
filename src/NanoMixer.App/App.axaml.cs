@@ -61,7 +61,7 @@ public sealed class App : Application
             desktop.Shutdown();
         });
         Program.ShowRequested += () => Dispatcher.UIThread.Post(ShowMain);
-        host.Changed += () => Dispatcher.UIThread.Post(() => UpdateMiniBar(host));
+        host.Changed += Coalesce.OnUiThread(() => UpdateMiniBar(host));
         UpdateMiniBar(host);
         var hidden = args.Contains("--tray") || (host.Snapshot.Config.StartMinimized && !args.Contains(Program.Restarted));
         if (!hidden) ShowMain();

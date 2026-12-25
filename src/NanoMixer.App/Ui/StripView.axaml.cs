@@ -12,8 +12,8 @@ public sealed partial class StripView : UserControl
     public StripView(IMixer mixer, int channel, Action<int> assign) : this()
     {
         var knob = channel + MixerConfig.FaderCount;
-        FaderDial.Moved += v => mixer.Do(e => e.SetPosition(channel, v));
-        KnobDial.Moved += v => mixer.Do(e => e.SetPosition(knob, v));
+        FaderDial.Moved += v => mixer.Move(channel, v);
+        KnobDial.Moved += v => mixer.Move(knob, v);
         SoloKey.Click += (_, _) => mixer.Do(e => e.ToggleSolo(channel));
         MuteKey.Click += (_, _) => mixer.Do(e => e.ToggleMute(channel));
         AssignKey.Click += (_, _) => assign(channel);
