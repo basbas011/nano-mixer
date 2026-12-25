@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="NanoMixer.App.Ui.MainWindow" Title="Nano mixer" Icon="avares://NanoMixer/Assets/icon.ico"
-        Width="1200" Height="720" MinWidth="1080" MinHeight="600" WindowStartupLocation="CenterScreen">
+        Width="1200" Height="720" MinWidth="960" MinHeight="600" WindowStartupLocation="CenterScreen">
   <DockPanel Margin="24,18,24,16">
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
       <Button x:Name="SettingsButton" DockPanel.Dock="Right" Classes="flat" Content="Instellingen" />

@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:NanoMixer.App.Ui" x:Class="NanoMixer.App.Ui.StripView">
-  <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="6,12,6,14">
+  <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="4,12,4,14">
     <DockPanel>
       <StackPanel DockPanel.Dock="Top">
         <ui:Knob x:Name="KnobDial" Width="50" Height="50" HorizontalAlignment="Center" />
@@ -10,7 +10,7 @@
         <Button x:Name="FaderName" Classes="name" Margin="0,6,0,10" Height="78">
           <StackPanel Spacing="4">
             <ui:AppIcon x:Name="Icon" Width="22" Height="22" HorizontalAlignment="Center" />
-            <TextBlock x:Name="NameText" FontFamily="{StaticResource Heading}" FontWeight="SemiBold" FontSize="17" LineHeight="19"
+            <TextBlock x:Name="NameText" FontFamily="{StaticResource Heading}" FontWeight="SemiBold" FontSize="16" LineHeight="18"
                        TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </Button>

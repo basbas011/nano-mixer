@@ -29,8 +29,21 @@ public sealed partial class MainWindow : Window
         MasterMute.Click += (_, _) => _mixer.Press(ButtonActionKind.MuteMaster);
         MicrophoneMute.Click += (_, _) => _mixer.Press(ButtonActionKind.MuteMicrophone);
 
+        Opened += (_, _) => FitToScreen();
         _mixer.Changed += () => Dispatcher.UIThread.Post(Refresh);
         Refresh();
+    }
+
+    /// <summary>Op een klein scherm past het venster niet; dan wordt het kleiner.</summary>
+    private void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen) return;
+        const double titleBar = 40;
+        var area = screen.WorkingArea.ToRect(screen.Scaling);
+        if (Width <= area.Width && Height + titleBar <= area.Height) return;
+        Width = Math.Min(Width, area.Width);
+        Height = Math.Min(Height, area.Height - titleBar);
+        Position = screen.WorkingArea.Position;
     }
 
     private void Assign(int control) => new AssignWindow(_mixer, control).ShowDialog(this);
