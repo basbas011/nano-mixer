@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using NanoMixer.Core;
@@ -21,6 +22,16 @@ public sealed partial class StripView : UserControl
         KnobName.Click += (_, _) => assign(knob);
         AutomationProperties.SetName(FaderDial, $"Schuif {channel + 1}");
         AutomationProperties.SetName(KnobDial, $"Draaiknop {channel + 1}");
+    }
+
+    /// <summary>In een smal venster worden de knoppen en de schuif smaller, zodat de meter er nog naast past.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var narrow = availableSize.Width < 116;
+        FaderRow.Spacing = narrow ? 3 : 6;
+        FaderDial.Width = narrow ? 32 : 44;
+        foreach (var key in new[] { SoloKey, MuteKey, AssignKey }) key.Width = narrow ? 30 : 44;
+        return base.MeasureOverride(availableSize);
     }
 
     public void ShowLevel(float level) => Meter.Show(level);

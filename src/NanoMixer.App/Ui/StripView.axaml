@@ -16,7 +16,7 @@
         </Button>
       </StackPanel>
       <TextBlock x:Name="VolumeText" DockPanel.Dock="Bottom" Classes="heading" HorizontalAlignment="Center" Margin="0,12,0,0" />
-      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+      <StackPanel x:Name="FaderRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
         <StackPanel Spacing="10" VerticalAlignment="Center">
           <Button x:Name="SoloKey" Classes="flat key" Content="S" ToolTip.Tip="Alleen dit kanaal laten horen" />
           <Button x:Name="MuteKey" Classes="flat key" Content="M" ToolTip.Tip="Dempen" />

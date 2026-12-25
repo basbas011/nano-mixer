@@ -18,6 +18,9 @@ public sealed class UiTests
     public Task Hoofdvenster() => Run(mixer => new MainWindow(mixer), "hoofdvenster");
 
     [Fact]
+    public Task Hoofdvenster_klein() => Run(mixer => new MainWindow(mixer) { Width = 960, Height = 600 }, "klein");
+
+    [Fact]
     public Task Schuif_koppelen() => Run(mixer => new AssignWindow(mixer, 2), "schuif");
 
     [Fact]
