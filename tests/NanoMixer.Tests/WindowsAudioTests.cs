@@ -16,7 +16,7 @@ public sealed class WindowsAudioTests
     {
         Assert.SkipUnless(OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("NANOMIXER_AUDIO") == "1", "Alleen op Windows met NANOMIXER_AUDIO=1");
 
-        using var player = new WasapiOut(AudioClientShareMode.Shared, 100);
+        using var player = new WaveOut();
         player.Init(new SilenceProvider(WaveFormat.CreateIeeeFloatWaveFormat(48000, 2)));
         player.Play();
         Thread.Sleep(500);
