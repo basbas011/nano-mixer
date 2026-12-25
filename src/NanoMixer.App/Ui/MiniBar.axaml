@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NanoMixer.App.Ui.MiniBar" Title="Nano mixer schuifjes" SizeToContent="Width" Height="48" CanResize="False"
+        WindowDecorations="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        Background="Transparent" TransparencyLevelHint="Transparent">
+  <Border Background="#F01C1C1F" CornerRadius="6" Padding="4,0,8,0">
+    <StackPanel Orientation="Horizontal">
+      <Border x:Name="Grip" Width="14" Background="Transparent" Cursor="SizeWestEast" ToolTip.Tip="Sleep om te verplaatsen">
+        <Rectangle Width="2" Height="18" Fill="#6B6B73" />
+      </Border>
+      <StackPanel x:Name="Items" Orientation="Horizontal" Spacing="6" />
+    </StackPanel>
+  </Border>
+</Window>

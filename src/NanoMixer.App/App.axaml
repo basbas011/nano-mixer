@@ -1,0 +1,82 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="NanoMixer.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <FontFamily x:Key="Body">avares://NanoMixer/Assets#Barlow</FontFamily>
+    <FontFamily x:Key="Heading">avares://NanoMixer/Assets#Barlow Semi Condensed</FontFamily>
+    <SolidColorBrush x:Key="Ground" Color="#1C1C1F" />
+    <SolidColorBrush x:Key="Panel" Color="#26262A" />
+    <SolidColorBrush x:Key="Key" Color="#3A3A40" />
+    <SolidColorBrush x:Key="KeyQuiet" Color="#303035" />
+    <SolidColorBrush x:Key="Red" Color="#D92B2F" />
+    <SolidColorBrush x:Key="Ink" Color="#F3F3F4" />
+    <SolidColorBrush x:Key="Soft" Color="#B7B7BD" />
+    <SolidColorBrush x:Key="Chosen" Color="#3A2224" />
+    <Color x:Key="SystemAccentColor">#D92B2F</Color>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{StaticResource Ground}" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="FontFamily" Value="{StaticResource Body}" />
+      <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontFamily" Value="{StaticResource Heading}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="22" />
+    </Style>
+    <Style Selector="TextBlock.soft">
+      <Setter Property="Foreground" Value="{StaticResource Soft}" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="{StaticResource KeyQuiet}" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.key">
+      <Setter Property="Background" Value="{StaticResource Key}" />
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#4A4A52" />
+    </Style>
+    <Style Selector="Button.primary, Button.on">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter, Button.on:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#E8484B" />
+    </Style>
+    <Style Selector="Button.solo">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="Foreground" Value="#131315" />
+    </Style>
+    <Style Selector="Button.solo:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#D8D8DC" />
+      <Setter Property="Foreground" Value="#131315" />
+    </Style>
+    <Style Selector="Button.name">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="CheckBox, RadioButton">
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Margin" Value="0,4" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+  </Application.Styles>
+</Application>

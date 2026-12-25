@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NanoMixer.App/NanoMixer.App.csproj" />
+    <Project Path="src/NanoMixer.Core/NanoMixer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NanoMixer.Tests/NanoMixer.Tests.csproj" />
+  </Folder>
+</Solution>

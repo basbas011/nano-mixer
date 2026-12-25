@@ -1,0 +1,227 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using NanoMixer.Core;
+
+namespace NanoMixer.App;
+
+public sealed record ControllerStatus(bool Connected, string Text);
+
+/// <summary>Wat de vensters van de mixer nodig hebben.</summary>
+public interface IMixer
+{
+    MixerSnapshot Snapshot { get; }
+    ControllerStatus Controller { get; }
+
+    /// <summary>Wordt vanaf een achtergrondthread aangeroepen.</summary>
+    event Action? Changed;
+
+    void Do(Action<MixerEngine> action);
+    void Press(ButtonActionKind kind);
+    void Reconnect();
+}
+
+public interface IAudioSystem : IAudioOutput, IDisposable
+{
+    IReadOnlyList<AudioSession> ReadSessions();
+    EndpointState? ReadEndpoint(Endpoint endpoint);
+}
+
+public interface IController : IDisposable
+{
+    ControllerStatus Status { get; }
+
+    /// <summary>Wordt vanaf de MIDI-thread aangeroepen met controllernummer en waarde (0-127).</summary>
+    event Action<int, int>? ControlChanged;
+
+    void Poll();
+    void Reconnect();
+    void SetLedControl(bool enabled);
+    void SetLed(int cc, bool on);
+}
+
+public interface IDesktop
+{
+    string? FocusedExe();
+    IReadOnlyList<string> WindowsGames();
+    void MediaKey(ButtonActionKind kind);
+}
+
+/// <summary>
+/// Verbindt de regels van de mixer met geluid, MIDI en Windows. Alles draait op één eigen thread,
+/// zodat de COM-objecten van Windows en de toestand van de mixer nooit door elkaar lopen.
+/// </summary>
+public sealed class MixerHost : IMixer, IDisposable
+{
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(2);
+    private const int GameListEveryTicks = 30;
+
+    private readonly BlockingCollection<Action> _queue = [];
+    private readonly Func<IAudioSystem> _createAudio;
+    private readonly IController _controller;
+    private readonly IDesktop _desktop;
+    private readonly string _configPath;
+    private readonly Thread _thread;
+    private volatile MixerSnapshot _snapshot;
+    private volatile ControllerStatus _status;
+    private MixerConfig _saved;
+    private DateTime _dirtySince = DateTime.MaxValue;
+
+    public MixerHost(Func<IAudioSystem> createAudio, IController controller, IDesktop desktop, string configPath)
+    {
+        _createAudio = createAudio;
+        _controller = controller;
+        _desktop = desktop;
+        _configPath = configPath;
+        _saved = ConfigStore.Load(configPath);
+        _snapshot = new MixerEngine(new NullOutput(), _saved).Snapshot();
+        _status = controller.Status;
+        _thread = new Thread(Run) { Name = "Mixer", IsBackground = true };
+        _thread.Start();
+    }
+
+    public MixerSnapshot Snapshot => _snapshot;
+    public ControllerStatus Controller => _status;
+    public event Action? Changed;
+
+    private MixerEngine Engine { get; set; } = null!;
+
+    public void Do(Action<MixerEngine> action) => Post(() => action(Engine));
+
+    public void Press(ButtonActionKind kind) => Post(() => Press(new ButtonAction(kind)));
+
+    public void Reconnect() => Post(_controller.Reconnect);
+
+    private void Post(Action action)
+    {
+        try
+        {
+            _queue.Add(action);
+        }
+        catch (InvalidOperationException)
+        {
+            // De mixer sluit af; een late schuifbeweging mag dan verloren gaan.
+        }
+    }
+
+    private void Run()
+    {
+        using var audio = _createAudio();
+        Engine = new MixerEngine(audio, _saved);
+        _controller.ControlChanged += (cc, value) => Post(() => OnControlChange(cc, value));
+
+        var ticks = 0;
+        var nextTick = Stopwatch.StartNew();
+        var due = TimeSpan.Zero;
+        while (!_queue.IsCompleted)
+        {
+            var wait = due - nextTick.Elapsed;
+            if (_queue.TryTake(out var action, wait > TimeSpan.Zero ? wait : TimeSpan.Zero)) Guard(action);
+            if (nextTick.Elapsed >= due)
+            {
+                if (ticks++ % GameListEveryTicks == 0) Guard(() => Engine.SetWindowsGames(_desktop.WindowsGames()));
+                Guard(() => Refresh(audio));
+                Guard(_controller.Poll);
+                due = nextTick.Elapsed + RefreshInterval;
+            }
+            if (_queue.Count == 0) Guard(Publish);
+            if (DateTime.UtcNow - _dirtySince > SaveDelay) Guard(Save);
+        }
+        Guard(Engine.Release);
+        Guard(Save);
+    }
+
+    private void Refresh(IAudioSystem audio)
+    {
+        Engine.SetSessions(audio.ReadSessions());
+        foreach (var endpoint in Enum.GetValues<Endpoint>()) Engine.SyncEndpoint(endpoint, audio.ReadEndpoint(endpoint));
+    }
+
+    private void OnControlChange(int cc, int value)
+    {
+        if (NanoKontrol2.ControlIndex(cc) is { } control)
+        {
+            Engine.SetPosition(control, value / 127.0);
+        }
+        else if (value > 0 && Engine.Config.Buttons.TryGetValue(cc, out var button))
+        {
+            Press(button);
+        }
+    }
+
+    private void Press(ButtonAction button)
+    {
+        switch (button.Kind)
+        {
+            case ButtonActionKind.None: break;
+            case ButtonActionKind.MuteChannel: Engine.ToggleMute(button.Channel); break;
+            case ButtonActionKind.SoloChannel: Engine.ToggleSolo(button.Channel); break;
+            case ButtonActionKind.MuteMaster: Engine.ToggleEndpointMute(Endpoint.Master); break;
+            case ButtonActionKind.MuteMicrophone: Engine.ToggleEndpointMute(Endpoint.Microphone); break;
+            case ButtonActionKind.AssignFocusedApp:
+                if (_desktop.FocusedExe() is { } exe) Engine.ToggleTarget(button.Channel, Target.App(exe));
+                break;
+            default: _desktop.MediaKey(button.Kind); break;
+        }
+    }
+
+    private void Publish()
+    {
+        var snapshot = Engine.Snapshot();
+        _controller.SetLedControl(snapshot.Config.ControlLeds);
+        foreach (var (cc, button) in snapshot.Config.Buttons)
+        {
+            _controller.SetLed(cc, button.Kind switch
+            {
+                ButtonActionKind.MuteChannel => snapshot.Controls[button.Channel].Muted,
+                ButtonActionKind.SoloChannel => snapshot.Controls[button.Channel].Solo,
+                ButtonActionKind.AssignFocusedApp => snapshot.Controls[button.Channel].Active,
+                ButtonActionKind.MuteMaster => snapshot.MasterMuted,
+                ButtonActionKind.MuteMicrophone => snapshot.MicrophoneMuted,
+                _ => false,
+            });
+        }
+        if (!ReferenceEquals(snapshot.Config, _saved) && _dirtySince == DateTime.MaxValue) _dirtySince = DateTime.UtcNow;
+        _snapshot = snapshot;
+        _status = _controller.Status;
+        Changed?.Invoke();
+    }
+
+    private void Save()
+    {
+        _dirtySince = DateTime.MaxValue;
+        if (ReferenceEquals(Engine.Config, _saved)) return;
+        var config = Engine.Config;
+        ConfigStore.Save(_configPath, config);
+        _saved = config;
+    }
+
+    private static void Guard(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception e)
+        {
+            Log.Error(e);
+        }
+    }
+
+    public void Dispose()
+    {
+        _queue.CompleteAdding();
+        _thread.Join(TimeSpan.FromSeconds(3));
+        _controller.Dispose();
+    }
+
+    private sealed class NullOutput : IAudioOutput
+    {
+        public void SetSessionVolume(string key, float volume) { }
+        public void SetSessionMute(string key, bool muted) { }
+        public void SetSessionBalance(string key, float balance) { }
+        public void SetMasterBalance(float balance) { }
+        public void SetEndpointVolume(Endpoint endpoint, float volume) { }
+        public void SetEndpointMute(Endpoint endpoint, bool muted) { }
+    }
+}

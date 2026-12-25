@@ -1,0 +1,199 @@
+using NanoMixer.Core;
+using NAudio;
+using NAudio.Midi;
+
+namespace NanoMixer.App.Midi;
+
+/// <summary>De verbinding met de nanoKONTROL2: zoekt hem op, verbindt opnieuw en stuurt de lampjes.</summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+public sealed class NanoKontrolDevice : IController
+{
+    private readonly Lock _gate = new();
+    private readonly Dictionary<int, bool> _leds = [];
+    private MidiIn? _input;
+    private MidiOut? _output;
+    private byte[]? _originalScene;
+    private bool _ledControl;
+    private bool _sceneRequested;
+    private volatile int _channel;
+    private volatile bool _wrongMode;
+    private string _problem = "nanoKONTROL2 niet gevonden";
+
+    public event Action<int, int>? ControlChanged;
+
+    public ControllerStatus Status => _input is null ? new(false, _problem)
+        : _wrongMode ? new(false, "nanoKONTROL2 staat in een DAW-stand; zet hem op CC (zie README)")
+        : new(true, "nanoKONTROL2 verbonden");
+
+    public void Poll()
+    {
+        var index = FindInput();
+        if (_input is not null)
+        {
+            if (index is null) Close();
+            return;
+        }
+        if (index is null)
+        {
+            _problem = "nanoKONTROL2 niet gevonden";
+            return;
+        }
+        Open(index.Value);
+    }
+
+    public void Reconnect()
+    {
+        Close();
+        Poll();
+    }
+
+    private void Open(int index)
+    {
+        MidiIn? input = null;
+        try
+        {
+            input = new MidiIn(index);
+            input.MessageReceived += OnMessage;
+            input.SysexMessageReceived += OnSysex;
+            input.Start();
+            _input = input;
+            _wrongMode = false;
+        }
+        catch (MmException e)
+        {
+            input?.Dispose();
+            _problem = "nanoKONTROL2 is bezet; sluit Power Mixer of een ander MIDI-programma";
+            Log.Error(e);
+            return;
+        }
+
+        try
+        {
+            if (FindOutput() is { } output) _output = new MidiOut(output);
+        }
+        catch (MmException e)
+        {
+            // Zonder uitgang werken alleen de lampjes niet.
+            Log.Error(e);
+        }
+    }
+
+    private void OnMessage(object? sender, MidiInMessageEventArgs e)
+    {
+        var status = e.RawMessage & 0xFF;
+        switch (status & 0xF0)
+        {
+            case 0xB0:
+                _channel = status & 0x0F;
+                ControlChanged?.Invoke((e.RawMessage >> 8) & 0x7F, (e.RawMessage >> 16) & 0x7F);
+                break;
+            case 0x90 or 0xE0:
+                // In een DAW-stand sturen de knoppen noten en de schuiven pitchbend.
+                _wrongMode = true;
+                break;
+        }
+    }
+
+    public void SetLedControl(bool enabled)
+    {
+        lock (_gate)
+        {
+            _ledControl = enabled;
+            if (enabled && !_sceneRequested && _output is not null)
+            {
+                _sceneRequested = true;
+                Send(NanoKontrol2.SceneDumpRequest(_channel));
+            }
+            else if (!enabled)
+            {
+                RestoreScene();
+            }
+        }
+    }
+
+    private void OnSysex(object? sender, MidiInSysexMessageEventArgs e)
+    {
+        // Niet vanuit de MIDI-callback terugsturen: dat kan het stuurprogramma laten vastlopen.
+        var message = e.SysexBytes;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            lock (_gate)
+            {
+                if (!_ledControl || _originalScene is not null) return;
+                if (NanoKontrol2.WithLedMode(message, external: true) is not { } scene) return;
+                _originalScene = message;
+                Send(scene);
+                _leds.Clear();
+            }
+        });
+    }
+
+    public void SetLed(int cc, bool on)
+    {
+        lock (_gate)
+        {
+            if (_output is null || (_leds.TryGetValue(cc, out var current) && current == on)) return;
+            _leds[cc] = on;
+            TrySend(o => o.Send(0xB0 | _channel | (cc << 8) | ((on ? 127 : 0) << 16)));
+        }
+    }
+
+    private void RestoreScene()
+    {
+        if (_originalScene is not null) Send(_originalScene);
+        _originalScene = null;
+        _sceneRequested = false;
+    }
+
+    private void Send(byte[] sysex) => TrySend(o => o.SendBuffer(sysex));
+
+    private void TrySend(Action<MidiOut> send)
+    {
+        if (_output is null) return;
+        try
+        {
+            send(_output);
+        }
+        catch (MmException e)
+        {
+            Log.Error(e);
+        }
+    }
+
+    private void Close()
+    {
+        lock (_gate)
+        {
+            foreach (var cc in _leds.Where(l => l.Value).Select(l => l.Key).ToList()) SetLed(cc, false);
+            RestoreScene();
+            _leds.Clear();
+            _output?.Dispose();
+            _output = null;
+        }
+        // Buiten het slot: afsluiten wacht op een lopende callback.
+        _input?.Dispose();
+        _input = null;
+    }
+
+    private static int? FindInput() => Find(MidiIn.NumberOfDevices, i => MidiIn.DeviceInfo(i).ProductName);
+
+    private static int? FindOutput() => Find(MidiOut.NumberOfDevices, i => MidiOut.DeviceInfo(i).ProductName);
+
+    private static int? Find(int count, Func<int, string> name)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            try
+            {
+                if (name(i).Contains(NanoKontrol2.DeviceName, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            catch (MmException)
+            {
+                // Net losgekoppeld.
+            }
+        }
+        return null;
+    }
+
+    public void Dispose() => Close();
+}

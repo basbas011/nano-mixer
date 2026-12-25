@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NanoMixer.App.Ui.SettingsWindow" Title="Instellingen" Icon="avares://NanoMixer/Assets/icon.ico"
+        Width="820" Height="760" MinWidth="700" MinHeight="420" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <DockPanel Margin="28,22,28,22">
+    <Button x:Name="DoneButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0" Classes="flat primary" Content="Klaar" IsCancel="True" />
+    <ScrollViewer>
+      <StackPanel Margin="0,0,16,0">
+        <TextBlock Classes="heading" Text="Wat doen de knoppen?" Margin="0,0,0,12" />
+        <UniformGrid x:Name="ButtonGrid" Columns="2" ColumnSpacing="20" RowSpacing="8" />
+        <TextBlock Classes="soft" FontSize="15" TextWrapping="Wrap" Margin="0,12,0,0"
+                   Text="Bij “Actieve app koppelen” druk je op de knop terwijl een app voor je staat. Die app zit dan op die schuif; nog een keer drukken haalt hem er weer af." />
+
+        <TextBlock Classes="heading" Text="Welke apps zijn games?" Margin="0,28,0,4" />
+        <TextBlock Classes="soft" FontSize="15" Text="Steam, Epic, Xbox en andere winkels gaan vanzelf." />
+        <StackPanel x:Name="GameList" Margin="0,6,0,0" />
+        <StackPanel x:Name="FolderList" />
+        <Button x:Name="AddFolder" Classes="flat" Content="Map met games toevoegen" Margin="0,8,0,0" />
+
+        <TextBlock Classes="heading" Text="Algemeen" Margin="0,28,0,4" />
+        <CheckBox x:Name="AutostartBox" Content="Starten met Windows" />
+        <CheckBox x:Name="MinimizedBox" Content="Starten zonder venster" />
+        <CheckBox x:Name="MiniBarBox" Content="Mini-schuifjes bij de taakbalk" />
+        <CheckBox x:Name="LedBox" Content="Lampjes op de nanoKONTROL2 aansturen" />
+        <CheckBox x:Name="CurveBox" Content="Natuurlijk volumeverloop (fijner regelen bij zacht geluid)" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

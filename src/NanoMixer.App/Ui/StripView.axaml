@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:NanoMixer.App.Ui" x:Class="NanoMixer.App.Ui.StripView">
+  <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="6,12,6,14">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top">
+        <ui:Knob x:Name="KnobDial" Width="50" Height="50" HorizontalAlignment="Center" />
+        <Button x:Name="KnobName" Classes="name" Margin="0,2,0,0" MinHeight="24">
+          <TextBlock x:Name="KnobText" Classes="soft" FontSize="13" TextTrimming="CharacterEllipsis" />
+        </Button>
+        <Button x:Name="FaderName" Classes="name" Margin="0,6,0,10" Height="78">
+          <StackPanel Spacing="4">
+            <ui:AppIcon x:Name="Icon" Width="22" Height="22" HorizontalAlignment="Center" />
+            <TextBlock x:Name="NameText" FontFamily="{StaticResource Heading}" FontWeight="SemiBold" FontSize="17" LineHeight="19"
+                       TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock x:Name="VolumeText" DockPanel.Dock="Bottom" Classes="heading" HorizontalAlignment="Center" Margin="0,12,0,0" />
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+        <StackPanel Spacing="10" VerticalAlignment="Center">
+          <Button x:Name="SoloKey" Classes="flat key" Content="S" ToolTip.Tip="Alleen dit kanaal laten horen" />
+          <Button x:Name="MuteKey" Classes="flat key" Content="M" ToolTip.Tip="Dempen" />
+          <Button x:Name="AssignKey" Classes="flat key" Content="R" ToolTip.Tip="App koppelen" />
+        </StackPanel>
+        <ui:Fader x:Name="FaderDial" Width="44" MinHeight="180" />
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</UserControl>

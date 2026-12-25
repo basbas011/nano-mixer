@@ -1,0 +1,143 @@
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using NanoMixer.App.Platform;
+using NanoMixer.Core;
+
+namespace NanoMixer.App.Ui;
+
+public sealed partial class SettingsWindow : Window
+{
+    private static readonly (ButtonActionKind Kind, string Text)[] ChannelActions =
+    [
+        (ButtonActionKind.None, "Niets doen"),
+        (ButtonActionKind.SoloChannel, "Alleen dit kanaal (solo)"),
+        (ButtonActionKind.MuteChannel, "Kanaal dempen"),
+        (ButtonActionKind.AssignFocusedApp, "Actieve app koppelen"),
+    ];
+
+    private static readonly (ButtonActionKind Kind, string Text)[] GeneralActions =
+    [
+        (ButtonActionKind.None, "Niets doen"),
+        (ButtonActionKind.MediaPlayPause, "Afspelen of pauzeren"),
+        (ButtonActionKind.MediaNext, "Volgende nummer"),
+        (ButtonActionKind.MediaPrevious, "Vorige nummer"),
+        (ButtonActionKind.MediaStop, "Muziek stoppen"),
+        (ButtonActionKind.MuteMaster, "Alles dempen"),
+        (ButtonActionKind.MuteMicrophone, "Microfoon dempen"),
+    ];
+
+    private readonly IMixer _mixer = null!;
+    private string _shown = "";
+
+    public SettingsWindow() => InitializeComponent();
+
+    public SettingsWindow(IMixer mixer) : this()
+    {
+        _mixer = mixer;
+        var config = mixer.Snapshot.Config;
+
+        foreach (var (name, first) in new[] { ("S-knoppen", NanoKontrol2.SoloBase), ("M-knoppen", NanoKontrol2.MuteBase), ("R-knoppen", NanoKontrol2.RecBase) })
+            AddButton(name, first, MixerConfig.FaderCount, ChannelActions);
+        foreach (var (cc, name) in NanoKontrol2.TransportButtons) AddButton(name, cc, 1, GeneralActions);
+
+        AutostartBox.IsChecked = Autostart.Enabled;
+        AutostartBox.IsCheckedChanged += (_, _) => Autostart.Enabled = AutostartBox.IsChecked == true;
+        Bind(MinimizedBox, config.StartMinimized, (c, on) => c with { StartMinimized = on });
+        Bind(MiniBarBox, config.ShowMiniBar, (c, on) => c with { ShowMiniBar = on });
+        Bind(LedBox, config.ControlLeds, (c, on) => c with { ControlLeds = on });
+        Bind(CurveBox, config.Curve == VolumeCurve.Natural, (c, on) => c with { Curve = on ? VolumeCurve.Natural : VolumeCurve.Linear });
+
+        AddFolder.Click += async (_, _) => await PickFolder();
+        DoneButton.Click += (_, _) => Close();
+        void Changed() => Dispatcher.UIThread.Post(RefreshGames);
+        _mixer.Changed += Changed;
+        Closed += (_, _) => _mixer.Changed -= Changed;
+        RefreshGames();
+    }
+
+    private void Edit(Func<MixerConfig, MixerConfig> change) => _mixer.Do(e => e.UpdateConfig(change(e.Config)));
+
+    private void Bind(CheckBox box, bool value, Func<MixerConfig, bool, MixerConfig> change)
+    {
+        box.IsChecked = value;
+        box.IsCheckedChanged += (_, _) =>
+        {
+            var on = box.IsChecked == true;
+            Edit(c => change(c, on));
+        };
+    }
+
+    private void AddButton(string name, int firstCc, int count, (ButtonActionKind Kind, string Text)[] actions)
+    {
+        var current = _mixer.Snapshot.Config.Buttons.GetValueOrDefault(firstCc)?.Kind ?? ButtonActionKind.None;
+        var combo = new ComboBox
+        {
+            Width = 230,
+            Height = 40,
+            ItemsSource = actions.Select(a => a.Text).ToList(),
+            SelectedIndex = Math.Max(0, Array.FindIndex(actions, a => a.Kind == current)),
+        };
+        Avalonia.Automation.AutomationProperties.SetName(combo, name);
+        combo.SelectionChanged += (_, _) =>
+        {
+            var kind = actions[combo.SelectedIndex].Kind;
+            Edit(c =>
+            {
+                var buttons = c.Buttons.ToDictionary();
+                for (var i = 0; i < count; i++) buttons[firstCc + i] = new ButtonAction(kind, count > 1 ? i : 0);
+                return c with { Buttons = buttons };
+            });
+        };
+        DockPanel.SetDock(combo, Dock.Right);
+        ButtonGrid.Children.Add(new DockPanel { Children = { combo, new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } } });
+    }
+
+    private void RefreshGames()
+    {
+        var state = _mixer.Snapshot;
+        var apps = state.Apps.Select(a => (a.Exe, a.IsGame))
+            .Concat(state.Config.GameExes.Where(e => state.Apps.All(a => a.Exe != e)).Select(e => (Exe: e, IsGame: true))).ToList();
+        var signature = string.Join('|', apps) + string.Join('|', state.Config.GameFolders);
+        if (signature == _shown) return;
+        _shown = signature;
+
+        GameList.Children.Clear();
+        if (apps.Count == 0) GameList.Children.Add(new TextBlock { Text = "Start een game of app met geluid, dan verschijnt hij hier.", Margin = new(0, 8) });
+        foreach (var (exe, isGame) in apps)
+        {
+            var box = new CheckBox { Content = AppNames.Friendly(exe), IsChecked = isGame };
+            box.IsCheckedChanged += (_, _) =>
+            {
+                var game = box.IsChecked == true;
+                Edit(c => c with
+                {
+                    GameExes = [.. c.GameExes.Where(e => e != exe).Concat(game ? [exe] : [])],
+                    NotGameExes = [.. c.NotGameExes.Where(e => e != exe).Concat(game ? [] : [exe])],
+                });
+            };
+            GameList.Children.Add(box);
+        }
+
+        FolderList.Children.Clear();
+        foreach (var folder in state.Config.GameFolders)
+        {
+            var remove = new Button { Content = "Weghalen", Classes = { "flat" }, Height = 36 };
+            remove.Click += (_, _) => Edit(c => c with { GameFolders = [.. c.GameFolders.Where(f => f != folder)] });
+            DockPanel.SetDock(remove, Dock.Right);
+            FolderList.Children.Add(new DockPanel
+            {
+                Margin = new(0, 6, 0, 0),
+                Children = { remove, new TextBlock { Text = folder, VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis } },
+            });
+        }
+    }
+
+    private async Task PickFolder()
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Map met games" });
+        if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } path) return;
+        Edit(c => c.GameFolders.Contains(path) ? c : c with { GameFolders = [.. c.GameFolders, path] });
+    }
+}
