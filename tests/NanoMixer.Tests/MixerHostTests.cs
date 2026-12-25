@@ -25,15 +25,11 @@ public sealed class MixerHostTests : IDisposable
     [Fact]
     public void Snel_schuiven_stapelt_niet_op_als_windows_traag_is()
     {
-        for (var value = 0; value <= 127; value++)
-        {
-            _controller.Send(0, value);
-            Thread.Sleep(1);
-        }
+        for (var value = 0; value <= 127; value++) _controller.Send(0, value);
 
         // Elke stand apart zou 128 x 20 ms duren.
         Assert.True(SpinWait.SpinUntil(() => _audio.Volumes.LastOrDefault() == 1f, 500));
-        Assert.InRange(_audio.Volumes.Count, 1, 60);
+        Assert.InRange(_audio.Volumes.Count, 1, 10);
     }
 
     [Fact]

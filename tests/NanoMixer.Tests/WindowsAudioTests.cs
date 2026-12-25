@@ -65,6 +65,10 @@ public sealed class WindowsAudioTests
             audio.SetSessionVolume(key, session);
             audio.SetEndpointVolume(Endpoint.Master, master);
             Thread.Sleep(500);
+            // De eerste meting bevat nog geluid van vóór de verandering.
+            audio.ReadLevel(key);
+            audio.ReadLevel(Endpoint.Master);
+            Thread.Sleep(200);
             found.Add(audio.ReadLevel(key));
             found.Add(audio.ReadLevel(Endpoint.Master));
         }
