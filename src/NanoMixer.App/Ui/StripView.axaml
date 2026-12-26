@@ -5,7 +5,7 @@
       <StackPanel DockPanel.Dock="Top">
         <Panel>
           <ui:Knob x:Name="KnobDial" Width="50" Height="50" HorizontalAlignment="Center" />
-          <Button x:Name="ResetKey" Classes="reset" ToolTip.Tip="Balans terug naar het midden" AutomationProperties.Name="Balans terug naar het midden">
+          <Button x:Name="ResetKey" Classes="reset" ToolTip.Tip="{ui:T En='Center the balance', Nl='Balans terug naar het midden'}" AutomationProperties.Name="{ui:T En='Center the balance', Nl='Balans terug naar het midden'}">
             <Path Stroke="White" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Data="M3,2 L3,6 L7,6 M3.3,5.6 A5,5 0 1 1 3,9.5" />
           </Button>
         </Panel>
@@ -23,12 +23,12 @@
       <TextBlock x:Name="VolumeText" DockPanel.Dock="Bottom" Classes="heading" HorizontalAlignment="Center" Margin="0,12,0,0" />
       <StackPanel x:Name="FaderRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
         <StackPanel Spacing="10" VerticalAlignment="Center">
-          <Button x:Name="SoloKey" Classes="flat key" Content="S" ToolTip.Tip="Alleen dit kanaal laten horen" />
-          <Button x:Name="MuteKey" Classes="flat key" Content="M" ToolTip.Tip="Dempen" />
-          <Button x:Name="AssignKey" Classes="flat key" Content="R" ToolTip.Tip="App koppelen" />
+          <Button x:Name="SoloKey" Classes="flat key" Content="S" ToolTip.Tip="{ui:T En='Solo this channel', Nl='Alleen dit kanaal laten horen'}" />
+          <Button x:Name="MuteKey" Classes="flat key" Content="M" ToolTip.Tip="{ui:T En='Mute', Nl='Dempen'}" />
+          <Button x:Name="AssignKey" Classes="flat key" Content="R" ToolTip.Tip="{ui:T En='Assign an app', Nl='App koppelen'}" />
         </StackPanel>
         <ui:Fader x:Name="FaderDial" Width="44" MinHeight="180" />
-        <ui:LevelMeter x:Name="Meter" Orientation="Vertical" Width="6" ToolTip.Tip="Geluid; rood is de limiet" />
+        <ui:LevelMeter x:Name="Meter" Orientation="Vertical" Width="6" ToolTip.Tip="{ui:T En='Level; red is the limit', Nl='Geluid; rood is de limiet'}" />
       </StackPanel>
     </DockPanel>
   </Border>

@@ -1,9 +1,8 @@
-name: Bouwen
+name: Build
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -90,16 +89,29 @@ jobs:
           name: NanoMixer-Setup
           path: publish/NanoMixer-Setup.exe
 
+  # Staat er op main een versie waarvan nog geen release bestaat, dan komt die vanzelf op de downloadpagina.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: windows
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: NanoMixer-Setup
-      - run: gh release create "$GITHUB_REF_NAME" NanoMixer-Setup.exe --repo "$GITHUB_REPOSITORY" --title "Nano mixer $GITHUB_REF_NAME" --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qxF "v$version"; then
+            echo "v$version bestaat al"
+            exit 0
+          fi
+          awk -v v="## $version" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md heeft geen kopje $version"; exit 1; }
+          printf '\nSHA-256 of `NanoMixer-Setup.exe`: `%s`\n' "$(sha256sum NanoMixer-Setup.exe | cut -d' ' -f1)" >> notes.md
+          gh release create "v$version" NanoMixer-Setup.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nano mixer $version" --notes-file notes.md

@@ -62,7 +62,7 @@ public sealed partial class MiniBar : Window
             item.Icon.Opacity = control.Muted ? 0.35 : 1;
             item.Fader.Show(control.Position);
             item.Fader.Dimmed = control.Muted || !control.PositionKnown;
-            ToolTip.SetTip(item.Root, control.Muted ? $"{control.Label}: gedempt" : $"{control.Label}: {control.Position * 100:0}%");
+            ToolTip.SetTip(item.Root, control.Muted ? Lang.T($"{control.Label}: muted", $"{control.Label}: gedempt") : $"{control.Label}: {control.Position * 100:0}%");
         }
     }
 }

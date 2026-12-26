@@ -51,6 +51,22 @@ public sealed class UiTests
 
     private static Task Run(Func<IMixer, Window> create, string name) => Session.Value.Dispatch(() =>
     {
+        var before = Lang.Dutch;
+        try
+        {
+            Lang.Dutch = false;
+            Shoot(create, name);
+            Lang.Dutch = true;
+            Shoot(create, name + "-nl");
+        }
+        finally
+        {
+            Lang.Dutch = before;
+        }
+    }, TestContext.Current.CancellationToken);
+
+    private static void Shoot(Func<IMixer, Window> create, string name)
+    {
         var mixer = new FakeMixer();
         var window = create(mixer);
         window.Show();
@@ -64,7 +80,7 @@ public sealed class UiTests
             frame.Save(Path.Combine(folder, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
         }
         window.Close();
-    }, TestContext.Current.CancellationToken);
+    }
 }
 
 public static class TestApp
@@ -79,8 +95,8 @@ internal sealed class FakeMixer : IMixer
 
     public FakeMixer()
     {
-        _engine.SyncEndpoint(Endpoint.Master, new EndpointState(0.72f, false, "a", "Oortelefoon van hoofdtelefoon"));
-        _engine.SyncEndpoint(Endpoint.Microphone, new EndpointState(1f, false, "m", "Microfoon"));
+        _engine.SyncEndpoint(Endpoint.Master, new EndpointState(0.72f, false, "a", "Headphones"));
+        _engine.SyncEndpoint(Endpoint.Microphone, new EndpointState(1f, false, "m", "Microphone"));
         _engine.SetSessions(
         [
             new("1", "chrome.exe", null), new("2", "spotify.exe", null), new("3", "discord.exe", null),
@@ -94,11 +110,11 @@ internal sealed class FakeMixer : IMixer
     }
 
     public MixerSnapshot Snapshot { get; private set; }
-    public ControllerStatus Controller => new(true, "nanoKONTROL2 verbonden");
+    public ControllerStatus Controller => new(true, Lang.T("nanoKONTROL2 connected", "nanoKONTROL2 verbonden"));
     public IReadOnlyList<string> MidiDevices => ["nanoKONTROL2 1 SLIDER/KNOB", "loopMIDI Port"];
     public IReadOnlyList<float> Levels { get; } = [.. Enumerable.Range(0, 16).Select(i => i == 3 ? 1f : 0.5f / (i + 1))];
     public float MicrophoneLevel => 0.1f;
-    public IReadOnlyList<OutputDevice> Outputs { get; } = [new("a", "Oortelefoon van hoofdtelefoon"), new("b", "Speakers")];
+    public IReadOnlyList<OutputDevice> Outputs { get; } = [new("a", "Headphones"), new("b", "Speakers")];
     public event Action? Changed;
     public event Action? LevelsChanged;
 

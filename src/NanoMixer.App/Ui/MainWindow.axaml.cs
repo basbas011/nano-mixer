@@ -71,15 +71,15 @@ public sealed partial class MainWindow : Window
         StatusDot.Fill = _mixer.Controller.Connected ? Good : Bad;
         MasterMute.Classes.Set("on", state.MasterMuted);
         MicrophoneMute.Classes.Set("on", state.MicrophoneMuted);
-        OutputText.Text = state.OutputName is { } output ? $"Uitvoer: {output}" : "Geen uitvoer gevonden";
+        OutputText.Text = state.OutputName is { } output ? Lang.T($"Output: {output}", $"Uitvoer: {output}") : Lang.T("No output found", "Geen uitvoer gevonden");
 
         var games = state.Apps.Where(a => a.IsGame).ToList();
-        GameText.Text = games.Count == 0 ? "Geen game herkend"
-            : "Game herkend: " + string.Join(", ", games.Select(g => AppNames.Friendly(g.Exe) + g.Control switch
+        GameText.Text = games.Count == 0 ? Lang.T("No game detected", "Geen game herkend")
+            : Lang.T("Game detected: ", "Game herkend: ") + string.Join(", ", games.Select(g => AppNames.Friendly(g.Exe) + g.Control switch
             {
                 null => "",
-                < MixerConfig.FaderCount => $" (schuif {g.Control + 1})",
-                _ => $" (draaiknop {g.Control - MixerConfig.FaderCount + 1})",
+                < MixerConfig.FaderCount => Lang.T($" (fader {g.Control + 1})", $" (schuif {g.Control + 1})"),
+                _ => Lang.T($" (knob {g.Control - MixerConfig.FaderCount + 1})", $" (draaiknop {g.Control - MixerConfig.FaderCount + 1})"),
             }));
     }
 }

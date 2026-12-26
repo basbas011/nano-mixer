@@ -1,59 +1,82 @@
 # Nano mixer
 
-Volumemixer per app voor Windows, bediend met een Korg nanoKONTROL2. Gemaakt als vervanger voor Power Mixer.
+A per-app volume mixer for Windows that you control with a Korg nanoKONTROL2. Put Chrome, Spotify, Discord or your game on a real fader. Made as a replacement for Power Mixer.
 
-- **8 schuiven**: elke schuif regelt het hoofdvolume, een of meer apps (Chrome, Spotify, Discord…), games, Windows-geluiden, alle overige apps of de microfoon.
-- **8 draaiknoppen**: balans links/rechts van de schuif eronder, balans van al het geluid, of het volume van nog een app.
-- **Games** worden vanzelf herkend aan hun installatiemap (Steam, Epic, Xbox, GOG, EA, Ubisoft, Riot…) en aan de gamelijst van Windows. Klopt het niet, dan pas je het aan bij Instellingen.
-- **Wisselen van uitvoer** met één knop. Bij Instellingen kies je tussen welke apparaten.
-- **Gaat mee met je uitvoer**: wissel je in Windows van koptelefoon naar speakers, dan krijgt het nieuwe apparaat de stand van je schuiven.
-- **Geluidsmeters**: naast elke schuif en in de mini-balk zie je in groen hoe hard elk kanaal klinkt; rood betekent dat het geluid de limiet raakt. Voor de microfoonmeter luistert de mixer zelf mee zolang de meter in beeld is; er wordt niets opgenomen en je kunt het uitzetten bij Instellingen. Bij een Bluetooth-microfoon beweegt de meter alleen als een ander programma hem gebruikt, omdat het geluid anders naar telefoonkwaliteit zakt.
-- **Mini-schuifjes bij de taakbalk**: klik op een icoon om te dempen of op het tandwieltje om de mixer te openen. Sleep aan het streepje links om hem te verplaatsen, ook naar een ander scherm. Vult een game of film dat scherm, dan verdwijnt hij even.
+![The Nano mixer window with eight faders](docs/main-window.png)
 
-## Installeren
+> **This app was made with AI.** Claude (by Anthropic) wrote the code and this page; I came up with it and use it on my own PC. It has been used with one real nanoKONTROL2, on one Windows 11 PC. Expect rough edges, and please [report what goes wrong](../../issues).
 
-1. Open bij [Actions](../../actions/workflows/build.yml?query=branch%3Amain) de bovenste geslaagde run, download onderaan **NanoMixer-Setup** en pak hem uit.
-2. Sluit Power Mixer af. De Korg-driver laat meestal maar één programma tegelijk toe.
-3. Start `NanoMixer-Setup.exe`. Windows kan waarschuwen omdat de app niet ondertekend is; kies dan *Meer informatie* en *Toch uitvoeren*.
+[**Download Nano mixer**](../../releases/latest/download/NanoMixer-Setup.exe) · Windows 10 or 11, 64-bit · [Nederlandse uitleg](README.nl.md)
 
-Nano mixer staat daarna in het startmenu en start mee met Windows, tenzij je dat uitzet. Een nieuwe versie installeer je er gewoon overheen; je instellingen blijven bewaard. Verwijderen gaat via *Instellingen > Apps*.
+## What it does
 
-Het kruisje verbergt alleen het venster. Afsluiten doe je via het icoon naast de klok.
+- **8 faders**: each one controls the master volume, one or more apps, games, system sounds, all other apps, or the microphone.
+- **8 knobs**: left/right balance of the fader below, balance of all sound, or the volume of another app.
+- **Finds games by itself**, from where they are installed (Steam, Epic, Xbox, GOG, EA, Ubisoft, Riot and more) and from Windows' own list of games. If it gets one wrong, you can correct it in Settings.
+- **Switches output with one button**, for example from headphones to speakers. The new device takes over the position of your faders.
+- **Level meters** next to every fader: green is normal, red means the sound hits the limit.
+- **Mini faders by the taskbar**: click an icon to mute. Drag the bar anywhere along the taskbar, also on another screen. It hides when a game or movie fills that screen.
+- **English or Dutch**, following the language of Windows.
 
-## Knoppen
+![The mini faders](docs/mini-bar.png)
 
-| Knop | Standaard |
+## Install
+
+1. Close Power Mixer if you use it. The Korg driver usually lets only one program use the nanoKONTROL2 at a time.
+2. [Download](../../releases/latest/download/NanoMixer-Setup.exe) and run `NanoMixer-Setup.exe`. It needs no administrator rights.
+3. Windows may warn you, because the app is not signed. Choose *More info*, then *Run anyway*. If you would rather not, you can read the code and [build it yourself](#build-it-yourself).
+
+Nano mixer is then in the Start menu and starts with Windows, unless you turn that off. To update, install the new version over the old one; your settings are kept. To remove it, go to *Settings > Apps*.
+
+The close button only hides the window. To quit, use the icon next to the clock.
+
+## Buttons
+
+| Button | By default |
 | --- | --- |
-| S | Alleen dit kanaal laten horen |
-| M | Kanaal dempen |
-| R | De app die voor je staat op deze schuif zetten, of eraf halen |
-| Play, Stop, terug, vooruit | Muziek bedienen |
-| Opnemen (rondje) | Microfoon dempen |
-| Cycle | Wisselen van uitvoer, bijvoorbeeld van koptelefoon naar speakers |
-| Marker Set | Alle balansknoppen naar het midden |
+| S | Solo this channel |
+| M | Mute this channel |
+| R | Put the app in front of you on this fader, or take it off |
+| Play, Stop, rewind, fast forward | Control your music |
+| Record (circle) | Mute the microphone |
+| Cycle | Switch output, for example from headphones to speakers |
+| Marker Set | Center all balance knobs |
 
-De overige knoppen kies je zelf bij Instellingen.
+You can change these and choose what the other buttons do in Settings.
 
-## Als het niet werkt
+![Settings](docs/settings.png)
 
-- **"staat in een DAW-stand"**: zet in de KORG KONTROL Editor *Control Mode* op *CC* en schrijf dat naar het apparaat. De mixer gaat uit van de fabrieksindeling van de knoppen.
-- **Pas aangesloten en nog niet verbonden**: wacht een seconde of tien. De Korg-driver laat een nieuw apparaat pas zien aan een programma dat opnieuw start, dus de mixer herstart zichzelf dan één keer.
-- **"Windows geeft geen MIDI-poort"**: de oude KORG USB-MIDI-driver botst met het nieuwe MIDI-onderdeel van Windows 11. [Microsoft raadt aan](https://devblogs.microsoft.com/windows-music-dev/windows-midi-services-rollout-known-issues-and-workarounds) die driver via *Instellingen > Apps* te verwijderen en de pc opnieuw te starten; de nanoKONTROL2 werkt dan met de driver van Windows zelf. Gebruik niet het losse hulpprogramma "Korg Driver Uninstaller".
-- **"is bezet"**: een ander programma gebruikt de nanoKONTROL2. Sluit het af en klik op de melding om opnieuw te verbinden.
-- Instellingen en logbestand staan in `%APPDATA%\NanoMixer`.
+## If it does not work
 
-De schuiven en draaiknoppen hebben geen motor. Verander je iets op het scherm of zet je de balans in het midden, dan blijft de echte schuif of knop staan tot je hem weer beweegt.
+- **"is in a DAW mode"**: in the KORG KONTROL Editor, set *Control Mode* to *CC* and write that to the device. The mixer expects the factory layout of the buttons.
+- **Just plugged in and not connected yet**: wait about ten seconds. The Korg driver only shows a new device to programs that start after it, so the mixer restarts itself once.
+- **"Windows offers no MIDI port"**: older KORG USB-MIDI drivers clash with the new MIDI system in Windows 11. On my PC, driver 1.15.56 had this problem and 1.15.63 works. You can also follow [Microsoft's advice](https://devblogs.microsoft.com/windows-music-dev/windows-midi-services-rollout-known-issues-and-workarounds): remove the driver through *Settings > Apps* and restart, so that Windows uses its own driver.
+- **"is in use"**: another program is using the nanoKONTROL2. Close it and click the message to reconnect.
+- Settings and the log file are in `%APPDATA%\NanoMixer`. The log can contain file paths with your Windows user name, so check it before you share it.
 
-## Zelf bouwen
+## Good to know
 
-Nodig: .NET 10 SDK.
+- The faders and knobs have no motors. If you change something on screen, the real fader stays where it is until you move it.
+- The microphone meter listens to your microphone while the meter is on screen. Nothing is recorded, and you can turn it off in Settings. With a Bluetooth microphone the meter only moves while another program uses it, because listening would drop your sound to phone quality.
+- Nano mixer does not connect to the internet and collects nothing. Updates are manual.
+- Windows 11 does not let apps sit inside the taskbar, so the mini faders are a small window floating above it.
+
+## Build it yourself
+
+You need the .NET 10 SDK.
 
 ```
 dotnet test
 dotnet run --project src/NanoMixer.App
 ```
 
-- `src/NanoMixer.Core`: de regels van de mixer, los van Windows en getest.
-- `src/NanoMixer.App`: vensters (Avalonia), geluid en MIDI (NAudio).
+- `src/NanoMixer.Core`: the rules of the mixer, separate from Windows and tested.
+- `src/NanoMixer.App`: windows (Avalonia), sound and MIDI (NAudio).
 
-Elke push naar `main` bouwt en test de app. Een tag zoals `v0.1.0` zet hem ook bij Releases.
+Comments in the code are in Dutch. Every push to `main` builds and tests the app on Windows. If the version in `Directory.Build.props` is new, that also publishes a release with the text from `CHANGELOG.md`.
+
+## License
+
+[MIT](LICENSE). The software it uses is listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+Nano mixer is not made by or connected to KORG or the makers of Power Mixer.

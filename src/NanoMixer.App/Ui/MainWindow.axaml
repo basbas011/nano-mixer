@@ -4,8 +4,8 @@
         Width="1200" Height="720" MinWidth="960" MinHeight="600" WindowStartupLocation="CenterScreen">
   <DockPanel Margin="24,18,24,16">
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-      <Button x:Name="SettingsButton" DockPanel.Dock="Right" Classes="flat" Content="Instellingen" />
-      <Button x:Name="StatusButton" Classes="name" HorizontalAlignment="Left" Padding="6" ToolTip.Tip="Klik om opnieuw te verbinden">
+      <Button x:Name="SettingsButton" DockPanel.Dock="Right" Classes="flat" Content="{ui:T En='Settings', Nl='Instellingen'}" />
+      <Button x:Name="StatusButton" Classes="name" HorizontalAlignment="Left" Padding="6" ToolTip.Tip="{ui:T En='Click to reconnect', Nl='Klik om opnieuw te verbinden'}">
         <StackPanel Orientation="Horizontal" Spacing="10">
           <Ellipse x:Name="StatusDot" Width="12" Height="12" />
           <TextBlock x:Name="StatusText" />
@@ -13,31 +13,31 @@
       </Button>
     </DockPanel>
     <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-      <Button x:Name="OutputKey" DockPanel.Dock="Right" Classes="name" Padding="6,2" Margin="0,0,-6,0" MinHeight="24" ToolTip.Tip="Klik om van uitvoer te wisselen">
+      <Button x:Name="OutputKey" DockPanel.Dock="Right" Classes="name" Padding="6,2" Margin="0,0,-6,0" MinHeight="24" ToolTip.Tip="{ui:T En='Click to switch output', Nl='Klik om van uitvoer te wisselen'}">
         <TextBlock x:Name="OutputText" Classes="soft" FontSize="15" />
       </Button>
       <TextBlock x:Name="GameText" VerticalAlignment="Center" Classes="soft" FontSize="15" TextTrimming="CharacterEllipsis" />
     </DockPanel>
     <StackPanel DockPanel.Dock="Left" Width="148" Margin="0,0,12,14" Spacing="10" VerticalAlignment="Bottom">
-      <TextBlock Classes="soft" Text="Muziek" />
+      <TextBlock Classes="soft" Text="{ui:T En='Music', Nl='Muziek'}" />
       <UniformGrid Columns="2" RowSpacing="8" ColumnSpacing="8">
-        <Button x:Name="PreviousKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Vorige nummer">
+        <Button x:Name="PreviousKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="{ui:T En='Previous track', Nl='Vorige nummer'}">
           <Path Fill="White" Data="M10,2 L10,14 L3,8 Z M17,2 L17,14 L10,8 Z" />
         </Button>
-        <Button x:Name="NextKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Volgende nummer">
+        <Button x:Name="NextKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="{ui:T En='Next track', Nl='Volgende nummer'}">
           <Path Fill="White" Data="M3,2 L3,14 L10,8 Z M10,2 L10,14 L17,8 Z" />
         </Button>
-        <Button x:Name="StopKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Stoppen">
+        <Button x:Name="StopKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="{ui:T En='Stop', Nl='Stoppen'}">
           <Path Fill="White" Data="M4,2 L16,2 L16,14 L4,14 Z" />
         </Button>
-        <Button x:Name="PlayKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Afspelen of pauzeren">
+        <Button x:Name="PlayKey" Classes="flat" Padding="0" HorizontalAlignment="Stretch" AutomationProperties.Name="{ui:T En='Play or pause', Nl='Afspelen of pauzeren'}">
           <Path Fill="White" Data="M2,2 L2,14 L10,8 Z M12,2 L14,2 L14,14 L12,14 Z M16,2 L18,2 L18,14 L16,14 Z" />
         </Button>
       </UniformGrid>
-      <TextBlock Classes="soft" Text="Alles dempen" Margin="0,8,0,0" />
-      <Button x:Name="MasterMute" Classes="flat" Content="Geluid" HorizontalAlignment="Stretch" />
-      <Button x:Name="MicrophoneMute" Classes="flat" Content="Microfoon" HorizontalAlignment="Stretch" />
-      <ui:LevelMeter x:Name="MicrophoneMeter" Height="6" ToolTip.Tip="Hoe hard je microfoon binnenkomt" />
+      <TextBlock Classes="soft" Text="{ui:T En='Mute all', Nl='Alles dempen'}" Margin="0,8,0,0" />
+      <Button x:Name="MasterMute" Classes="flat" Content="{ui:T En='Sound', Nl='Geluid'}" HorizontalAlignment="Stretch" />
+      <Button x:Name="MicrophoneMute" Classes="flat" Content="{ui:T En='Microphone', Nl='Microfoon'}" HorizontalAlignment="Stretch" />
+      <ui:LevelMeter x:Name="MicrophoneMeter" Height="6" ToolTip.Tip="{ui:T En='Your microphone level', Nl='Hoe hard je microfoon binnenkomt'}" />
     </StackPanel>
     <UniformGrid x:Name="Strips" Rows="1" ColumnSpacing="8" />
   </DockPanel>

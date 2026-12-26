@@ -9,8 +9,8 @@ namespace NanoMixer.App.Midi;
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
 {
-    private const string NotFound = "nanoKONTROL2 niet aangesloten";
-    private const string Busy = "nanoKONTROL2 is bezet; sluit Power Mixer of een ander MIDI-programma";
+    private static readonly string NotFound = Lang.T("nanoKONTROL2 not plugged in", "nanoKONTROL2 niet aangesloten");
+    private static readonly string Busy = Lang.T("nanoKONTROL2 is in use; close Power Mixer or any other MIDI program", "nanoKONTROL2 is bezet; sluit Power Mixer of een ander MIDI-programma");
     private readonly ReconnectPolicy _policy = new(alreadyRestarted);
     private bool _busy;
     private string? _device;
@@ -31,8 +31,8 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
     public event Action? RestartNeeded;
 
     public ControllerStatus Status => _input is null ? new(false, _problem)
-        : _wrongMode ? new(false, "nanoKONTROL2 staat in een DAW-stand; zet hem op CC (zie README)")
-        : new(true, _device is null ? "nanoKONTROL2 verbonden" : $"{_device} verbonden");
+        : _wrongMode ? new(false, Lang.T("nanoKONTROL2 is in a DAW mode; switch it to CC (see README)", "nanoKONTROL2 staat in een DAW-stand; zet hem op CC (zie README)"))
+        : new(true, _device is null ? Lang.T("nanoKONTROL2 connected", "nanoKONTROL2 verbonden") : Lang.T($"{_device} connected", $"{_device} verbonden"));
 
     public IReadOnlyList<string> Devices { get; private set; } = [];
 
@@ -59,16 +59,16 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
                 _problem = NotFound;
                 break;
             case ConnectionAdvice.Restart:
-                Log.Write($"nanoKONTROL2 zit in USB maar is niet te openen; opnieuw starten. {DescribePorts()}");
-                _problem = "nanoKONTROL2 aangesloten; de mixer start opnieuw om hem te verbinden";
+                Log.Write($"nanoKONTROL2 is on USB but cannot be opened; restarting. {DescribePorts()}");
+                _problem = Lang.T("nanoKONTROL2 plugged in; restarting the mixer to connect", "nanoKONTROL2 aangesloten; de mixer start opnieuw om hem te verbinden");
                 RestartNeeded?.Invoke();
                 break;
             case ConnectionAdvice.DriverProblem:
-                Log.Write($"nanoKONTROL2 zit in USB maar is ook na opnieuw starten niet te openen. {DescribePorts()}");
-                _problem = _busy ? Busy : "nanoKONTROL2 zit in USB, maar Windows geeft geen MIDI-poort (zie README, Korg-driver)";
+                Log.Write($"nanoKONTROL2 is on USB but cannot be opened, even after a restart. {DescribePorts()}");
+                _problem = _busy ? Busy : Lang.T("nanoKONTROL2 is on USB, but Windows offers no MIDI port (see README, Korg driver)", "nanoKONTROL2 zit in USB, maar Windows geeft geen MIDI-poort (zie README, Korg-driver)");
                 break;
             case ConnectionAdvice.Wait when _input is null:
-                _problem = onUsb ? "nanoKONTROL2 aangesloten; verbinden…" : NotFound;
+                _problem = onUsb ? Lang.T("nanoKONTROL2 plugged in; connecting…", "nanoKONTROL2 aangesloten; verbinden…") : NotFound;
                 break;
         }
     }
@@ -207,7 +207,7 @@ public sealed class NanoKontrolDevice(bool alreadyRestarted) : IController
         _input = null;
     }
 
-    private static string DescribePorts() => "MIDI-ingangen: " + string.Join(", ", InputNames().Select(n => n ?? "(onleesbaar)"));
+    private static string DescribePorts() => "MIDI inputs: " + string.Join(", ", InputNames().Select(n => n ?? "(unreadable)"));
 
     /// <summary>De namen op volgorde van apparaatnummer; null als een apparaat net is losgekoppeld.</summary>
     internal static List<string?> InputNames() => Names(MidiIn.NumberOfDevices, i => MidiIn.DeviceInfo(i).ProductName);
