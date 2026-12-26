@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Choose English or Dutch when you install, or later in Settings.
+- The installer now says that this app was made with AI (Claude).
+
+Download `NanoMixer-Setup.exe` below and run it. Windows may warn you because the app is not signed: choose *More info*, then *Run anyway*.
+
 ## 0.5.0
 
 First public version.

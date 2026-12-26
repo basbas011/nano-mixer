@@ -20,7 +20,9 @@ UninstallDisplayIcon={app}\NanoMixer.exe
 OutputDir=..\publish
 OutputBaseFilename=NanoMixer-Setup
 WizardStyle=modern
-ShowLanguageDialog=no
+ShowLanguageDialog=yes
+; Op de eerste pagina staat dat de app met AI gemaakt is.
+DisableWelcomePage=no
 ; De app sluit zichzelf netjes af, zie SluitNanoMixer.
 CloseApplications=no
 ; De exe is zelf al ingepakt.
@@ -30,6 +32,10 @@ Compression=none
 ; Engels staat voorop: dat krijgt iedereen van wie de taal hier niet bij staat.
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
+
+[Messages]
+en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nThis app was made with AI: Claude, by Anthropic, wrote the code. It comes without any warranty.%n%nNano mixer closes by itself during an update. Your settings are kept.
+nl.WelcomeLabel2=Hiermee installeer je [name/ver] op je computer.%n%nDeze app is met AI gemaakt: Claude, van Anthropic, schreef de code. Je krijgt er geen garantie op.%n%nBij het bijwerken sluit Nano mixer vanzelf. Je instellingen blijven bewaard.
 
 [CustomMessages]
 en.Autostart=Start with Windows
@@ -53,6 +59,8 @@ Name: "{autoprograms}\Nano mixer"; Filename: "{app}\NanoMixer.exe"
 Name: "{autodesktop}\Nano mixer"; Filename: "{app}\NanoMixer.exe"; Tasks: bureaublad
 
 [Registry]
+; De app leest hier de gekozen taal, zie AppLanguage.
+Root: HKCU; Subkey: "Software\Nano mixer"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "NanoMixer"; ValueData: """{app}\NanoMixer.exe"" --tray"; Tasks: autostart
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "NanoMixer"; Flags: uninsdeletevalue dontcreatekey
 

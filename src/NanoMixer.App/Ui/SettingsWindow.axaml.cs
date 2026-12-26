@@ -47,6 +47,14 @@ public sealed partial class SettingsWindow : Window
             AddButton(name, first, MixerConfig.FaderCount, ChannelActions);
         foreach (var (cc, name) in NanoKontrol2.TransportButtons) AddButton(name, cc, 1, GeneralActions);
 
+        LanguageBox.SelectedIndex = Lang.Dutch ? 1 : 0;
+        LanguageBox.SelectionChanged += (_, _) =>
+        {
+            var dutch = LanguageBox.SelectedIndex == 1;
+            if (dutch == Lang.Dutch) return;
+            AppLanguage.Chosen = dutch ? "nl" : "en";
+            Program.RequestRestart();
+        };
         AutostartBox.IsChecked = Autostart.Enabled;
         AutostartBox.IsCheckedChanged += (_, _) => Autostart.Enabled = AutostartBox.IsChecked == true;
         Bind(MinimizedBox, config.StartMinimized, (c, on) => c with { StartMinimized = on });

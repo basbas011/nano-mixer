@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           function Setup {
-            $p = Start-Process publish/NanoMixer-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -PassThru -Wait
+            $p = Start-Process publish/NanoMixer-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/LANG=nl" -PassThru -Wait
             if ($p.ExitCode) { throw "Installeren mislukte met code $($p.ExitCode)" }
           }
           function Autostart { (Get-ItemProperty HKCU:/Software/Microsoft/Windows/CurrentVersion/Run).NanoMixer }
@@ -76,6 +76,8 @@ jobs:
           if (-not $old.HasExited) { throw "De oude versie draait nog" }
           if (-not ((Test-Path $exe) -and (Test-Path $link))) { throw "Niet geinstalleerd" }
           if ((Autostart) -notlike "*Programs\Nano mixer\NanoMixer.exe*--tray") { throw "Meestarten klopt niet: $(Autostart)" }
+          $taal = "HKCU:/Software/Nano mixer"
+          if ((Get-ItemProperty $taal).Language -ne "nl") { throw "De gekozen taal is niet bewaard" }
           $app = Start-Process $link -PassThru
           Start-Sleep 10
           if (-not (Get-Process NanoMixer -ErrorAction SilentlyContinue)) { throw "Start niet vanuit het startmenu" }
@@ -83,7 +85,7 @@ jobs:
           if (Get-Process NanoMixer -ErrorAction SilentlyContinue) { throw "Bijwerken sloot de app niet af" }
           Start-Process "$env:LOCALAPPDATA/Programs/Nano mixer/unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
           Start-Sleep 5
-          if ((Test-Path $exe) -or (Test-Path $link) -or (Autostart)) { throw "Niet alles is verwijderd" }
+          if ((Test-Path $exe) -or (Test-Path $link) -or (Test-Path $taal) -or (Autostart)) { throw "Niet alles is verwijderd" }
       - uses: actions/upload-artifact@v7
         with:
           name: NanoMixer-Setup

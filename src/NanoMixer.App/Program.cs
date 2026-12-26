@@ -1,5 +1,6 @@
 using Avalonia;
 using NanoMixer.App.Platform;
+using NanoMixer.Core;
 
 namespace NanoMixer.App;
 
@@ -17,6 +18,11 @@ public static class Program
 
     public static event Action? QuitRequested;
 
+    /// <summary>De app moet opnieuw starten, bijvoorbeeld voor een andere taal.</summary>
+    public static event Action? RestartRequested;
+
+    internal static void RequestRestart() => RestartRequested?.Invoke();
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -32,6 +38,7 @@ public static class Program
             return;
         }
 
+        if (AppLanguage.Chosen is { } language) Lang.Dutch = language == "nl";
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write(e.ExceptionObject.ToString() ?? "Unknown error");
         // Na een herstart is de vorige app misschien nog aan het afsluiten.
         var patience = DateTime.UtcNow + TimeSpan.FromSeconds(args.Contains(Restarted) ? 15 : 0);
