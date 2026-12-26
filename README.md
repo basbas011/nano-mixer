@@ -16,7 +16,7 @@ A per-app volume mixer for Windows that you control with a Korg nanoKONTROL2. Pu
 - **Switches output with one button**, for example from headphones to speakers. The new device takes over the position of your faders.
 - **Level meters** next to every fader: green is normal, red means the sound hits the limit.
 - **Mini faders by the taskbar**: click an icon to mute. Drag the bar anywhere along the taskbar, also on another screen. It hides when a game or movie fills that screen.
-- **English or Dutch**, following the language of Windows.
+- **English or Dutch**: choose when you install, or later in Settings.
 
 ![The mini faders](docs/mini-bar.png)
 
@@ -26,7 +26,7 @@ A per-app volume mixer for Windows that you control with a Korg nanoKONTROL2. Pu
 2. [Download](../../releases/latest/download/NanoMixer-Setup.exe) and run `NanoMixer-Setup.exe`. It needs no administrator rights.
 3. Windows may warn you, because the app is not signed. Choose *More info*, then *Run anyway*. If you would rather not, you can read the code and [build it yourself](#build-it-yourself).
 
-Nano mixer is then in the Start menu and starts with Windows, unless you turn that off. To update, install the new version over the old one; your settings are kept. To remove it, go to *Settings > Apps*.
+You choose English or Dutch when the installer starts. Nano mixer is then in the Start menu and starts with Windows, unless you turn that off. To update, install the new version over the old one; your settings are kept. To remove it, go to *Settings > Apps*.
 
 The close button only hides the window. To quit, use the icon next to the clock.
 

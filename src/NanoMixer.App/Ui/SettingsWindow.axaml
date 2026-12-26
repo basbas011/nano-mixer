@@ -26,6 +26,14 @@
         <Button x:Name="AddFolder" Classes="flat" Content="{ui:T En='Add a games folder', Nl='Map met games toevoegen'}" Margin="0,8,0,0" />
 
         <TextBlock Classes="heading" Text="{ui:T En='General', Nl='Algemeen'}" Margin="0,28,0,4" />
+        <DockPanel HorizontalAlignment="Left" Margin="0,6,0,6">
+          <TextBlock Text="{ui:T En='Language', Nl='Taal'}" VerticalAlignment="Center" Margin="0,0,16,0" />
+          <ComboBox x:Name="LanguageBox" Width="230" Height="40" AutomationProperties.Name="{ui:T En='Language', Nl='Taal'}">
+            <ComboBoxItem Content="English" />
+            <ComboBoxItem Content="Nederlands" />
+          </ComboBox>
+        </DockPanel>
+        <TextBlock Classes="soft" FontSize="15" Text="{ui:T En='The mixer restarts briefly when you change the language.', Nl='De mixer start even opnieuw als je de taal wijzigt.'}" Margin="0,0,0,6" />
         <CheckBox x:Name="AutostartBox" Content="{ui:T En='Start with Windows', Nl='Starten met Windows'}" />
         <CheckBox x:Name="MinimizedBox" Content="{ui:T En='Start without a window', Nl='Starten zonder venster'}" />
         <CheckBox x:Name="MiniBarBox" Content="{ui:T En='Mini faders by the taskbar', Nl='Mini-schuifjes bij de taakbalk'}" />

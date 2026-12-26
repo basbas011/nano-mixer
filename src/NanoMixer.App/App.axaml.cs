@@ -56,11 +56,13 @@ public sealed class App : Application
         tray.Clicked += (_, _) => ShowMain();
         TrayIcon.SetIcons(this, [tray]);
 
-        controller.RestartNeeded += () => Dispatcher.UIThread.Post(() =>
+        void Restart() => Dispatcher.UIThread.Post(() =>
         {
             desktop.Exit += (_, _) => Program.StartAgain(hidden: !_main.IsVisible);
             desktop.Shutdown();
         });
+        controller.RestartNeeded += Restart;
+        Program.RestartRequested += Restart;
         Program.ShowRequested += () => Dispatcher.UIThread.Post(ShowMain);
         Program.QuitRequested += () => Dispatcher.UIThread.Post(() => desktop.Shutdown());
         host.Changed += Coalesce.OnUiThread(() => UpdateMiniBar(host));

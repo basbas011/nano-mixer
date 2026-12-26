@@ -22,7 +22,7 @@ Volumemixer per app voor Windows, bediend met een Korg nanoKONTROL2. Gemaakt als
 2. [Download](../../releases/latest/download/NanoMixer-Setup.exe) en start `NanoMixer-Setup.exe`. Beheerdersrechten zijn niet nodig.
 3. Windows kan waarschuwen omdat de app niet ondertekend is; kies dan *Meer informatie* en *Toch uitvoeren*.
 
-Nano mixer staat daarna in het startmenu en start mee met Windows, tenzij je dat uitzet. Een nieuwe versie installeer je er gewoon overheen; je instellingen blijven bewaard. Verwijderen gaat via *Instellingen > Apps*.
+Bij het installeren kies je Nederlands of Engels; later wijzig je dat bij Instellingen. Nano mixer staat daarna in het startmenu en start mee met Windows, tenzij je dat uitzet. Een nieuwe versie installeer je er gewoon overheen; je instellingen blijven bewaard. Verwijderen gaat via *Instellingen > Apps*.
 
 Het kruisje verbergt alleen het venster. Afsluiten doe je via het icoon naast de klok.
 
