@@ -26,12 +26,15 @@ public sealed partial class SettingsWindow : Window
         (ButtonActionKind.MediaStop, "Muziek stoppen"),
         (ButtonActionKind.MuteMaster, "Alles dempen"),
         (ButtonActionKind.MuteMicrophone, "Microfoon dempen"),
+        (ButtonActionKind.SwitchOutput, "Wisselen van uitvoer"),
+        (ButtonActionKind.ResetBalance, "Balans naar het midden"),
     ];
 
     private readonly IMixer _mixer = null!;
     private string _shown = "";
     private List<string?> _midi = [];
     private bool _fillingMidi;
+    private IReadOnlyList<OutputDevice>? _outputs;
 
     public SettingsWindow() => InitializeComponent();
 
@@ -48,6 +51,7 @@ public sealed partial class SettingsWindow : Window
         AutostartBox.IsCheckedChanged += (_, _) => Autostart.Enabled = AutostartBox.IsChecked == true;
         Bind(MinimizedBox, config.StartMinimized, (c, on) => c with { StartMinimized = on });
         Bind(MiniBarBox, config.ShowMiniBar, (c, on) => c with { ShowMiniBar = on });
+        Bind(MicrophoneBox, config.MicrophoneMeter, (c, on) => c with { MicrophoneMeter = on });
         Bind(LedBox, config.ControlLeds, (c, on) => c with { ControlLeds = on });
         Bind(CurveBox, config.Curve == VolumeCurve.Natural, (c, on) => c with { Curve = on ? VolumeCurve.Natural : VolumeCurve.Linear });
 
@@ -62,12 +66,32 @@ public sealed partial class SettingsWindow : Window
         void Changed() => Dispatcher.UIThread.Post(() =>
         {
             RefreshMidi();
+            RefreshOutputs();
             RefreshGames();
         });
         _mixer.Changed += Changed;
         Closed += (_, _) => _mixer.Changed -= Changed;
         RefreshMidi();
+        RefreshOutputs();
         RefreshGames();
+    }
+
+    private void RefreshOutputs()
+    {
+        var outputs = _mixer.Outputs;
+        if (ReferenceEquals(outputs, _outputs)) return;
+        _outputs = outputs;
+        OutputList.Children.Clear();
+        foreach (var (id, name) in outputs)
+        {
+            var box = new CheckBox { Content = name, IsChecked = _mixer.Snapshot.Config.SwitchOutputs?.Contains(id) == true };
+            box.IsCheckedChanged += (_, _) =>
+            {
+                var on = box.IsChecked == true;
+                Edit(c => c with { SwitchOutputs = [.. (c.SwitchOutputs ?? []).Where(o => o != id).Concat(on ? [id] : [])] });
+            };
+            OutputList.Children.Add(box);
+        }
     }
 
     private void RefreshMidi()

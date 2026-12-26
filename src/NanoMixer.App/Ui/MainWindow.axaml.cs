@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window
         StopKey.Click += (_, _) => _mixer.Press(ButtonActionKind.MediaStop);
         PlayKey.Click += (_, _) => _mixer.Press(ButtonActionKind.MediaPlayPause);
         MasterMute.Click += (_, _) => _mixer.Press(ButtonActionKind.MuteMaster);
+        OutputKey.Click += (_, _) => _mixer.Press(ButtonActionKind.SwitchOutput);
         MicrophoneMute.Click += (_, _) => _mixer.Press(ButtonActionKind.MuteMicrophone);
 
         Opened += (_, _) =>
@@ -41,7 +42,8 @@ public sealed partial class MainWindow : Window
         LevelFeed.Attach(this, _mixer, levels =>
         {
             for (var i = 0; i < _strips.Count; i++) _strips[i].ShowLevel(levels[i]);
-        });
+            MicrophoneMeter.Show(_mixer.MicrophoneLevel);
+        }, _mixer.ShowMicrophone);
         Refresh();
     }
 

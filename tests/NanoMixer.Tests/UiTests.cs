@@ -97,6 +97,8 @@ internal sealed class FakeMixer : IMixer
     public ControllerStatus Controller => new(true, "nanoKONTROL2 verbonden");
     public IReadOnlyList<string> MidiDevices => ["nanoKONTROL2 1 SLIDER/KNOB", "loopMIDI Port"];
     public IReadOnlyList<float> Levels { get; } = [.. Enumerable.Range(0, 16).Select(i => i == 3 ? 1f : 0.5f / (i + 1))];
+    public float MicrophoneLevel => 0.1f;
+    public IReadOnlyList<OutputDevice> Outputs { get; } = [new("a", "Oortelefoon van hoofdtelefoon"), new("b", "Speakers")];
     public event Action? Changed;
     public event Action? LevelsChanged;
 
@@ -111,4 +113,5 @@ internal sealed class FakeMixer : IMixer
     public void Move(int control, double position) => Do(e => e.SetPosition(control, position));
     public void Press(ButtonActionKind kind) { }
     public void Reconnect() { }
+    public void ShowMicrophone(bool visible) { }
 }

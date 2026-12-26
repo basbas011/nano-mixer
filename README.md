@@ -5,15 +5,18 @@ Volumemixer per app voor Windows, bediend met een Korg nanoKONTROL2. Gemaakt als
 - **8 schuiven**: elke schuif regelt het hoofdvolume, een of meer apps (Chrome, Spotify, Discord…), games, Windows-geluiden, alle overige apps of de microfoon.
 - **8 draaiknoppen**: balans links/rechts van de schuif eronder, balans van al het geluid, of het volume van nog een app.
 - **Games** worden vanzelf herkend aan hun installatiemap (Steam, Epic, Xbox, GOG, EA, Ubisoft, Riot…) en aan de gamelijst van Windows. Klopt het niet, dan pas je het aan bij Instellingen.
+- **Wisselen van uitvoer** met één knop. Bij Instellingen kies je tussen welke apparaten.
 - **Gaat mee met je uitvoer**: wissel je in Windows van koptelefoon naar speakers, dan krijgt het nieuwe apparaat de stand van je schuiven.
-- **Geluidsmeters**: naast elke schuif en in de mini-balk zie je in groen hoe hard elk kanaal klinkt; rood betekent dat het geluid de limiet raakt. De microfoon beweegt alleen mee als een programma hem gebruikt.
+- **Geluidsmeters**: naast elke schuif en in de mini-balk zie je in groen hoe hard elk kanaal klinkt; rood betekent dat het geluid de limiet raakt. Voor de microfoonmeter luistert de mixer zelf mee zolang de meter in beeld is; er wordt niets opgenomen en je kunt het uitzetten bij Instellingen. Bij een Bluetooth-microfoon beweegt de meter alleen als een ander programma hem gebruikt, omdat het geluid anders naar telefoonkwaliteit zakt.
 - **Mini-schuifjes bij de taakbalk**: klik op een icoon om te dempen, rechtsklik om de mixer te openen, sleep aan het streepje links om te verplaatsen.
 
 ## Installeren
 
-1. Open bij [Actions](../../actions/workflows/build.yml?query=branch%3Amain) de bovenste geslaagde run, download onderaan **NanoMixer**, pak hem uit en zet `NanoMixer.exe` op een vaste plek.
+1. Open bij [Actions](../../actions/workflows/build.yml?query=branch%3Amain) de bovenste geslaagde run, download onderaan **NanoMixer-Setup** en pak hem uit.
 2. Sluit Power Mixer af. De Korg-driver laat meestal maar één programma tegelijk toe.
-3. Start `NanoMixer.exe`. Windows kan waarschuwen omdat de app niet ondertekend is; kies dan *Meer informatie* en *Toch uitvoeren*.
+3. Start `NanoMixer-Setup.exe`. Windows kan waarschuwen omdat de app niet ondertekend is; kies dan *Meer informatie* en *Toch uitvoeren*.
+
+Nano mixer staat daarna in het startmenu en start mee met Windows, tenzij je dat uitzet. Een nieuwe versie installeer je er gewoon overheen; je instellingen blijven bewaard. Verwijderen gaat via *Instellingen > Apps*.
 
 Het kruisje verbergt alleen het venster. Afsluiten doe je via het icoon naast de klok.
 
@@ -26,7 +29,8 @@ Het kruisje verbergt alleen het venster. Afsluiten doe je via het icoon naast de
 | R | De app die voor je staat op deze schuif zetten, of eraf halen |
 | Play, Stop, terug, vooruit | Muziek bedienen |
 | Opnemen (rondje) | Microfoon dempen |
-| Cycle | Alles dempen |
+| Cycle | Wisselen van uitvoer, bijvoorbeeld van koptelefoon naar speakers |
+| Marker Set | Alle balansknoppen naar het midden |
 
 De overige knoppen kies je zelf bij Instellingen.
 
@@ -38,7 +42,7 @@ De overige knoppen kies je zelf bij Instellingen.
 - **"is bezet"**: een ander programma gebruikt de nanoKONTROL2. Sluit het af en klik op de melding om opnieuw te verbinden.
 - Instellingen en logbestand staan in `%APPDATA%\NanoMixer`.
 
-De schuiven hebben geen motor. Verander je het volume op het scherm, dan blijft de echte schuif staan tot je hem weer beweegt.
+De schuiven en draaiknoppen hebben geen motor. Verander je iets op het scherm of zet je de balans in het midden, dan blijft de echte schuif of knop staan tot je hem weer beweegt.
 
 ## Zelf bouwen
 

@@ -17,6 +17,7 @@ public sealed partial class StripView : UserControl
         KnobDial.Moved += v => mixer.Move(knob, v);
         SoloKey.Click += (_, _) => mixer.Do(e => e.ToggleSolo(channel));
         MuteKey.Click += (_, _) => mixer.Do(e => e.ToggleMute(channel));
+        ResetKey.Click += (_, _) => mixer.Move(knob, 0.5);
         AssignKey.Click += (_, _) => assign(channel);
         FaderName.Click += (_, _) => assign(channel);
         KnobName.Click += (_, _) => assign(knob);
@@ -53,6 +54,7 @@ public sealed partial class StripView : UserControl
         var balance = knob.Role != ControlRole.Volume;
         KnobText.Text = !balance && knob.Targets.Count == 0 ? "Leeg" : knob.Label;
         KnobDial.Show(knob.PositionKnown ? knob.Position : balance ? 0.5 : 1);
+        ResetKey.IsVisible = balance && knob.PositionKnown && Math.Abs(knob.Position - 0.5) > 0.001;
         KnobDial.Dimmed = !balance && (knob.Targets.Count == 0 || knob.Muted);
     }
 }

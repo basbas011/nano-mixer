@@ -14,6 +14,14 @@ public sealed class WindowsAudio : IAudioSystem
     private readonly Dictionary<string, MMDevice> _outputs = [];
     private readonly Dictionary<string, (AudioSessionControl Control, AudioSession Info)> _sessions = [];
     private readonly Dictionary<Endpoint, MMDevice> _endpoints = [];
+    private readonly MicrophoneListener _microphone = new();
+
+    public IReadOnlyList<OutputDevice> Outputs { get; private set; } = [];
+
+    public void SetDefaultOutput(string id) => DefaultOutput.Set(id);
+
+    public void ListenToMicrophone(bool on) =>
+        _microphone.Listen(_enumerator, on && _endpoints.TryGetValue(Endpoint.Microphone, out var device) ? device.ID : null);
 
     public IReadOnlyList<AudioSession> ReadSessions()
     {
@@ -53,6 +61,8 @@ public sealed class WindowsAudio : IAudioSystem
             _outputs[id].Dispose();
             _outputs.Remove(id);
         }
+        if (!_outputs.Keys.ToHashSet().SetEquals(Outputs.Select(o => o.Id)))
+            Outputs = [.. _outputs.Values.Select(d => new OutputDevice(d.ID, d.FriendlyName)).OrderBy(d => d.Name, StringComparer.CurrentCulture)];
     }
 
     private void ReadSessions(string deviceId, AudioSessionManager manager, HashSet<string> seen)
@@ -204,6 +214,7 @@ public sealed class WindowsAudio : IAudioSystem
 
     public void Dispose()
     {
+        _microphone.Dispose();
         foreach (var (control, _) in _sessions.Values) control.Dispose();
         foreach (var device in _outputs.Values.Concat(_endpoints.Values)) device.Dispose();
         _enumerator.Dispose();

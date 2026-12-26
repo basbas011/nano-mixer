@@ -14,6 +14,10 @@
         <TextBlock Classes="soft" FontSize="15" TextWrapping="Wrap" Margin="0,12,0,0"
                    Text="Bij “Actieve app koppelen” druk je op de knop terwijl een app voor je staat. Die app zit dan op die schuif; nog een keer drukken haalt hem er weer af." />
 
+        <TextBlock Classes="heading" Text="Tussen welke uitvoer wissel je?" Margin="0,28,0,4" />
+        <TextBlock Classes="soft" FontSize="15" TextWrapping="Wrap" Text="Voor de knop met “Wisselen van uitvoer”, standaard Cycle. Kies je niets, dan gaat hij ze allemaal langs." />
+        <StackPanel x:Name="OutputList" Margin="0,6,0,0" />
+
         <TextBlock Classes="heading" Text="Welke apps zijn games?" Margin="0,28,0,4" />
         <TextBlock Classes="soft" FontSize="15" Text="Steam, Epic, Xbox en andere winkels gaan vanzelf." />
         <StackPanel x:Name="GameList" Margin="0,6,0,0" />
@@ -24,6 +28,7 @@
         <CheckBox x:Name="AutostartBox" Content="Starten met Windows" />
         <CheckBox x:Name="MinimizedBox" Content="Starten zonder venster" />
         <CheckBox x:Name="MiniBarBox" Content="Mini-schuifjes bij de taakbalk" />
+        <CheckBox x:Name="MicrophoneBox" Content="Microfoonmeter altijd laten bewegen (er wordt niets opgenomen)" />
         <CheckBox x:Name="LedBox" Content="Lampjes op de nanoKONTROL2 aansturen" />
         <CheckBox x:Name="CurveBox" Content="Natuurlijk volumeverloop (fijner regelen bij zacht geluid)" />
       </StackPanel>

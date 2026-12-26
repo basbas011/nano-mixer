@@ -18,6 +18,11 @@ public interface IMixer
     /// <summary>Hoe hard elk kanaal nu klinkt, na het volume; 1 is de limiet.</summary>
     IReadOnlyList<float> Levels { get; }
 
+    float MicrophoneLevel { get; }
+
+    /// <summary>De uitvoerapparaten die nu aanstaan.</summary>
+    IReadOnlyList<OutputDevice> Outputs { get; }
+
     /// <summary>Wordt vanaf een achtergrondthread aangeroepen.</summary>
     event Action? Changed;
 
@@ -29,6 +34,9 @@ public interface IMixer
     /// <summary>Beweegt een schuif of draaiknop. Loopt Windows achter, dan telt alleen de laatste stand.</summary>
     void Move(int control, double position);
     void Press(ButtonActionKind kind);
+
+    /// <summary>Er is een venster in beeld dat de microfoonmeter altijd laat zien.</summary>
+    void ShowMicrophone(bool visible);
     void Reconnect();
 }
 
@@ -40,6 +48,12 @@ public interface IAudioSystem : IAudioOutput, IDisposable
     /// <summary>Het hardste punt sinds de vorige keer, zoals het klinkt na het volume; 1 is de limiet.</summary>
     float ReadLevel(string key);
     float ReadLevel(Endpoint endpoint);
+
+    IReadOnlyList<OutputDevice> Outputs { get; }
+    void SetDefaultOutput(string id);
+
+    /// <summary>Houdt de microfoon open zodat er iets te meten valt.</summary>
+    void ListenToMicrophone(bool on);
 }
 
 public interface IController : IDisposable
@@ -96,6 +110,10 @@ public sealed class MixerHost : IMixer, IDisposable
     private volatile ControllerStatus _status;
     private volatile IReadOnlyList<string> _midiDevices = [];
     private volatile IReadOnlyList<float> _levels = new float[MixerConfig.ControlCount];
+    private volatile IReadOnlyList<OutputDevice> _outputs = [];
+    private volatile float _microphoneLevel;
+    private volatile bool _microphoneVisible;
+    private bool _refreshNow;
     private MixerConfig _saved;
     private DateTime _dirtySince = DateTime.MaxValue;
 
@@ -116,10 +134,13 @@ public sealed class MixerHost : IMixer, IDisposable
     public ControllerStatus Controller => _status;
     public IReadOnlyList<string> MidiDevices => _midiDevices;
     public IReadOnlyList<float> Levels => _levels;
+    public float MicrophoneLevel => _microphoneLevel;
+    public IReadOnlyList<OutputDevice> Outputs => _outputs;
     public event Action? Changed;
     public event Action? LevelsChanged;
 
     private MixerEngine Engine { get; set; } = null!;
+    private IAudioSystem _audio = null!;
 
     public void Do(Action<MixerEngine> action) => Post(() => action(Engine));
 
@@ -151,6 +172,12 @@ public sealed class MixerHost : IMixer, IDisposable
 
     public void Press(ButtonActionKind kind) => Post(() => Press(new ButtonAction(kind)));
 
+    public void ShowMicrophone(bool visible)
+    {
+        _microphoneVisible = visible;
+        Post(() => _refreshNow = true);
+    }
+
     public void Reconnect() => Post(_controller.Reconnect);
 
     private void Post(Action action)
@@ -169,6 +196,7 @@ public sealed class MixerHost : IMixer, IDisposable
     {
         using var audio = _createAudio();
         Engine = new MixerEngine(audio, _saved);
+        _audio = audio;
         _controller.ControlChanged += OnControlChange;
 
         var ticks = 0;
@@ -186,8 +214,10 @@ public sealed class MixerHost : IMixer, IDisposable
                 Guard(action);
                 unpublished = true;
             }
-            if (nextTick.Elapsed >= due && (Stopwatch.GetElapsedTime(_lastMove) > QuietAfterMove || nextTick.Elapsed >= due + MaxPostpone))
+            if (_refreshNow) due = nextTick.Elapsed;
+            if (nextTick.Elapsed >= due && (Stopwatch.GetElapsedTime(_lastMove) > QuietAfterMove || nextTick.Elapsed >= due + MaxPostpone || _refreshNow))
             {
+                _refreshNow = false;
                 if (ticks++ % GameListEveryTicks == 0) Guard(() => Engine.SetWindowsGames(_desktop.WindowsGames()));
                 Guard(() => Timed("geluid verversen", () => Refresh(audio)));
                 Guard(() => Timed("MIDI controleren", _controller.Poll));
@@ -200,7 +230,11 @@ public sealed class MixerHost : IMixer, IDisposable
                 unpublished = false;
                 if (LevelsChanged is { } levelsChanged && nextTick.Elapsed >= meterDue)
                 {
-                    Guard(() => Timed("geluid meten", () => _levels = Engine.ReadLevels(audio.ReadLevel, audio.ReadLevel)));
+                    Guard(() => Timed("geluid meten", () =>
+                    {
+                        _levels = Engine.ReadLevels(audio.ReadLevel, audio.ReadLevel);
+                        _microphoneLevel = audio.ReadLevel(Endpoint.Microphone);
+                    }));
                     levelsChanged();
                     meterDue = nextTick.Elapsed + MeterInterval;
                 }
@@ -215,6 +249,10 @@ public sealed class MixerHost : IMixer, IDisposable
     {
         Engine.SetSessions(audio.ReadSessions());
         foreach (var endpoint in Enum.GetValues<Endpoint>()) Engine.SyncEndpoint(endpoint, audio.ReadEndpoint(endpoint));
+        _outputs = audio.Outputs;
+        // Alleen luisteren zolang de meter ergens te zien is.
+        audio.ListenToMicrophone(Engine.Config.MicrophoneMeter && LevelsChanged is not null
+            && (_microphoneVisible || Engine.Config.Controls.Any(c => c.Role == ControlRole.Volume && c.Targets.Any(t => t.Kind == TargetKind.Microphone))));
     }
 
     private void OnControlChange(int cc, int value)
@@ -235,11 +273,21 @@ public sealed class MixerHost : IMixer, IDisposable
             case ButtonActionKind.SoloChannel: Engine.ToggleSolo(button.Channel); break;
             case ButtonActionKind.MuteMaster: Engine.ToggleEndpointMute(Endpoint.Master); break;
             case ButtonActionKind.MuteMicrophone: Engine.ToggleEndpointMute(Endpoint.Microphone); break;
+            case ButtonActionKind.ResetBalance: Engine.ResetBalance(); break;
+            case ButtonActionKind.SwitchOutput: SwitchOutput(); break;
             case ButtonActionKind.AssignFocusedApp:
                 if (_desktop.FocusedExe() is { } exe) Engine.ToggleTarget(button.Channel, Target.App(exe));
                 break;
             default: _desktop.MediaKey(button.Kind); break;
         }
+    }
+
+    private void SwitchOutput()
+    {
+        var current = _audio.ReadEndpoint(Endpoint.Master)?.Id;
+        if (OutputSwitch.Next([.. _audio.Outputs.Select(o => o.Id)], Engine.Config.SwitchOutputs ?? [], current) is not { } next) return;
+        _audio.SetDefaultOutput(next);
+        _refreshNow = true;
     }
 
     private void Publish()

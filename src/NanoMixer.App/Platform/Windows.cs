@@ -117,6 +117,12 @@ public static class Autostart
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "NanoMixer";
 
+    /// <summary>Wijst het meestarten naar deze app, als het nog naar een oudere plek wees.</summary>
+    public static void Repair()
+    {
+        if (Enabled) Enabled = true;
+    }
+
     public static bool Enabled
     {
         get

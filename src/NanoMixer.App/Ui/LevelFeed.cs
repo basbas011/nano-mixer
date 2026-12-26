@@ -5,7 +5,7 @@ namespace NanoMixer.App.Ui;
 /// <summary>Geeft een venster de geluidsmeters zolang het zichtbaar is; anders hoeft er niet gemeten te worden.</summary>
 internal static class LevelFeed
 {
-    public static void Attach(Window window, IMixer mixer, Action<IReadOnlyList<float>> show)
+    public static void Attach(Window window, IMixer mixer, Action<IReadOnlyList<float>> show, Action<bool>? visible = null)
     {
         var changed = Coalesce.OnUiThread(() => show(mixer.Levels));
         var active = false;
@@ -22,6 +22,7 @@ internal static class LevelFeed
             active = wanted;
             if (wanted) mixer.LevelsChanged += changed;
             else mixer.LevelsChanged -= changed;
+            visible?.Invoke(wanted);
         }
     }
 }

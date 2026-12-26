@@ -66,6 +66,8 @@ public enum ButtonActionKind
     MediaNext,
     MediaPrevious,
     MediaStop,
+    SwitchOutput,
+    ResetBalance,
 }
 
 /// <param name="Channel">Kanaal 0-7, alleen voor de acties die over een kanaal gaan.</param>
@@ -103,6 +105,12 @@ public sealed record MixerConfig
 
     /// <summary>Naam van de MIDI-ingang; null zoekt zelf naar de nanoKONTROL2.</summary>
     public string? MidiDevice { get; init; }
+
+    /// <summary>De uitvoerapparaten waartussen de wisselknop wisselt; leeg is allemaal. Null staat in bestanden van vóór versie 0.3.</summary>
+    public IReadOnlyList<string>? SwitchOutputs { get; init; }
+
+    /// <summary>Luister zelf naar de microfoon, zodat de meter ook beweegt als geen programma hem gebruikt.</summary>
+    public bool MicrophoneMeter { get; init; } = true;
 
     public bool StartMinimized { get; init; }
 
@@ -142,7 +150,8 @@ public sealed record MixerConfig
         map[NanoKontrol2.Rewind] = new(ButtonActionKind.MediaPrevious);
         map[NanoKontrol2.FastForward] = new(ButtonActionKind.MediaNext);
         map[NanoKontrol2.Record] = new(ButtonActionKind.MuteMicrophone);
-        map[NanoKontrol2.Cycle] = new(ButtonActionKind.MuteMaster);
+        map[NanoKontrol2.Cycle] = new(ButtonActionKind.SwitchOutput);
+        map[NanoKontrol2.MarkerSet] = new(ButtonActionKind.ResetBalance);
         return map;
     }
 
@@ -160,12 +169,20 @@ public sealed record MixerConfig
                 Position = c.Position is { } p && double.IsFinite(p) ? Math.Clamp(p, 0, 1) : null,
             }).ToList();
         while (controls.Count < ControlCount) controls.Add(new ControlConfig([]));
+        var buttons = (Buttons ?? DefaultButtons())
+            .Where(b => b.Value is not null && Enum.IsDefined(b.Value.Kind) && b.Value.Channel is >= 0 and < FaderCount)
+            .ToDictionary(b => b.Key, b => b.Value);
+        if (SwitchOutputs is null)
+        {
+            // Knoppen die nog op de oude standaard staan krijgen de nieuwe.
+            if (buttons.GetValueOrDefault(NanoKontrol2.Cycle)?.Kind == ButtonActionKind.MuteMaster) buttons[NanoKontrol2.Cycle] = new(ButtonActionKind.SwitchOutput);
+            buttons.TryAdd(NanoKontrol2.MarkerSet, new(ButtonActionKind.ResetBalance));
+        }
         return this with
         {
             Controls = controls,
-            Buttons = (Buttons ?? DefaultButtons())
-                .Where(b => b.Value is not null && Enum.IsDefined(b.Value.Kind) && b.Value.Channel is >= 0 and < FaderCount)
-                .ToDictionary(b => b.Key, b => b.Value),
+            Buttons = buttons,
+            SwitchOutputs = [.. (SwitchOutputs ?? []).Where(o => !string.IsNullOrWhiteSpace(o)).Distinct()],
             GameExes = Clean(GameExes),
             NotGameExes = Clean(NotGameExes),
             GameFolders = [.. (GameFolders ?? []).Where(f => !string.IsNullOrWhiteSpace(f))],
@@ -200,7 +217,7 @@ public static class ConfigStore
     /// <summary>Laadt de instellingen. Een onleesbaar bestand wordt opzij gezet in plaats van overschreven.</summary>
     public static MixerConfig Load(string path)
     {
-        if (!File.Exists(path)) return new MixerConfig();
+        if (!File.Exists(path)) return new MixerConfig().Sanitized();
         try
         {
             return Deserialize(File.ReadAllText(path));
@@ -208,7 +225,7 @@ public static class ConfigStore
         catch (JsonException)
         {
             File.Copy(path, path + ".kapot", overwrite: true);
-            return new MixerConfig();
+            return new MixerConfig().Sanitized();
         }
     }
 

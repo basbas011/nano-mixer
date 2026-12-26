@@ -51,6 +51,35 @@ public sealed class WindowsAudioTests
         Assert.True(volume.Channels.Count < 2 || volume.Channels[0].VolumeLevelScalar < volume.Channels[1].VolumeLevelScalar);
         audio.SetSessionMute(session.Key, false);
         Assert.False(seen.SimpleAudioVolume.Mute);
+        CheckSwitching(audio);
+        CheckMicrophone(audio);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void CheckSwitching(WindowsAudio audio)
+    {
+        var original = audio.ReadEndpoint(Endpoint.Master)!.Value.Id;
+        TestContext.Current.SendDiagnosticMessage("Uitvoer: " + string.Join(", ", audio.Outputs.Select(o => o.Name)));
+        Assert.Contains(audio.Outputs, o => o.Id == original);
+        foreach (var output in audio.Outputs.Where(o => o.Id != original).Append(audio.Outputs.First(o => o.Id == original)))
+        {
+            audio.SetDefaultOutput(output.Id);
+            Assert.True(SpinWait.SpinUntil(() => audio.ReadEndpoint(Endpoint.Master)?.Id == output.Id, 3000), output.Name);
+        }
+    }
+
+    /// <summary>De nep-geluidskaart geeft de toon door aan zijn eigen microfoon.</summary>
+    [SupportedOSPlatform("windows")]
+    private static void CheckMicrophone(WindowsAudio audio)
+    {
+        audio.SetSessionVolume(audio.ReadSessions().First(s => s.Exe == AppNames.Normalize(Environment.ProcessPath!)).Key, 1);
+        audio.SetEndpointVolume(Endpoint.Master, 1);
+        Assert.NotNull(audio.ReadEndpoint(Endpoint.Microphone));
+        audio.SetEndpointMute(Endpoint.Microphone, false);
+        Assert.Equal(0, audio.ReadLevel(Endpoint.Microphone));
+        audio.ListenToMicrophone(true);
+        Assert.True(SpinWait.SpinUntil(() => audio.ReadLevel(Endpoint.Microphone) > 0.05f, 5000), "De microfoonmeter blijft stil");
+        audio.ListenToMicrophone(false);
     }
 
     /// <summary>De toon heeft een piek van 0,5; de meter moet laten zien wat daar na het volume van overblijft.</summary>

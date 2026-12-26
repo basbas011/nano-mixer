@@ -137,6 +137,13 @@ public sealed class MixerEngine
         foreach (var session in SessionsOf(control)) _output.SetSessionVolume(session.Key, VolumeFor(position));
     }
 
+    /// <summary>Zet alle draaiknoppen die de balans regelen in het midden.</summary>
+    public void ResetBalance()
+    {
+        for (var i = 0; i < MixerConfig.ControlCount; i++)
+            if (Config.Controls[i] is { Role: not ControlRole.Volume, Position: not null }) SetPosition(i, 0.5);
+    }
+
     public void ToggleMute(int control)
     {
         if (Config.Controls[control].Role != ControlRole.Volume) return;

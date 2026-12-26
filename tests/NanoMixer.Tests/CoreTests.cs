@@ -32,7 +32,7 @@ public sealed class CoreTests
     [Fact]
     public void Instellingen_overleven_opslaan_en_laden()
     {
-        var config = new MixerConfig { GameFolders = [@"E:\Spellen"], ShowMiniBar = false }
+        var config = new MixerConfig { GameFolders = [@"E:\Spellen"], ShowMiniBar = false, SwitchOutputs = [] }
             .WithControl(9, _ => new ControlConfig([Target.App("vlc.exe")], 0.25));
         Assert.Equal(ConfigStore.Serialize(config), ConfigStore.Serialize(ConfigStore.Deserialize(ConfigStore.Serialize(config))));
     }
@@ -46,6 +46,30 @@ public sealed class CoreTests
         Assert.Equal(MixerConfig.ControlCount, config.Controls.Count);
         Assert.All(config.Buttons.Values, b => Assert.InRange(b.Channel, 0, 7));
     }
+
+    [Fact]
+    public void Oude_instellingen_krijgen_de_nieuwe_knoppen_maar_eigen_keuzes_blijven()
+    {
+        var old = ConfigStore.Deserialize("""{"buttons":{"46":{"kind":"MuteMaster"}}}""");
+        Assert.Equal(ButtonActionKind.SwitchOutput, old.Buttons[NanoKontrol2.Cycle].Kind);
+        Assert.Equal(ButtonActionKind.ResetBalance, old.Buttons[NanoKontrol2.MarkerSet].Kind);
+        var own = ConfigStore.Deserialize("""{"switchOutputs":[],"buttons":{"46":{"kind":"MuteMaster"}}}""");
+        Assert.Equal(ButtonActionKind.MuteMaster, own.Buttons[NanoKontrol2.Cycle].Kind);
+        Assert.Equal(ButtonActionKind.MediaNext, ConfigStore.Deserialize("""{"buttons":{"46":{"kind":"MediaNext"}}}""").Buttons[NanoKontrol2.Cycle].Kind);
+    }
+
+    [Theory]
+    [InlineData("a", "", "b")]
+    [InlineData("c", "", "a")]
+    [InlineData("a", "a,c", "c")]
+    [InlineData("b", "a,c", "a")]
+    [InlineData("a", "a", "b")]
+    [InlineData("a", "weg", "b")]
+    public void Wisselen_gaat_de_gekozen_uitvoer_langs(string current, string chosen, string next) =>
+        Assert.Equal(next, OutputSwitch.Next(["a", "b", "c"], chosen.Split(',', StringSplitOptions.RemoveEmptyEntries), current));
+
+    [Fact]
+    public void Met_een_uitvoer_valt_er_niets_te_wisselen() => Assert.Null(OutputSwitch.Next(["a"], [], "a"));
 
     [Fact]
     public void Lampstand_verandert_precies_een_byte()

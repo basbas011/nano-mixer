@@ -59,6 +59,30 @@ public sealed class MixerHostTests : IDisposable
         _host.LevelsChanged -= Count;
     }
 
+    [Fact]
+    public void Cycle_wisselt_tussen_de_gekozen_uitvoer_en_laat_dat_meteen_zien()
+    {
+        _host.Do(e => e.UpdateConfig(e.Config with { SwitchOutputs = ["koptelefoon", "monitor"] }));
+        _controller.Send(NanoKontrol2.Cycle, 127);
+        Assert.True(SpinWait.SpinUntil(() => _host.Snapshot.OutputName == "monitor", 500));
+        _controller.Send(NanoKontrol2.Cycle, 0);
+        _controller.Send(NanoKontrol2.Cycle, 127);
+        Assert.True(SpinWait.SpinUntil(() => _host.Snapshot.OutputName == "koptelefoon", 500));
+    }
+
+    [Fact]
+    public void Microfoon_gaat_alleen_open_zolang_de_meter_te_zien_is()
+    {
+        void Nothing() { }
+        Assert.False(_audio.Listening);
+        _host.LevelsChanged += Nothing;
+        _host.ShowMicrophone(true);
+        Assert.True(SpinWait.SpinUntil(() => _audio.Listening, 1000));
+        _host.LevelsChanged -= Nothing;
+        _host.ShowMicrophone(false);
+        Assert.True(SpinWait.SpinUntil(() => !_audio.Listening, 1000));
+    }
+
     public void Dispose()
     {
         _host.Dispose();
@@ -84,8 +108,13 @@ public sealed class MixerHostTests : IDisposable
         }
 
         public float ReadLevel(string key) => 0.25f;
+        public IReadOnlyList<OutputDevice> Outputs => [new("koptelefoon", "Koptelefoon"), new("speakers", "Speakers"), new("monitor", "Monitor")];
+        public string Default { get; private set; } = "koptelefoon";
+        public void SetDefaultOutput(string id) => Default = id;
+        public volatile bool Listening;
+        public void ListenToMicrophone(bool on) => Listening = on;
         public float ReadLevel(Endpoint endpoint) => 0;
-        public EndpointState? ReadEndpoint(Endpoint endpoint) => null;
+        public EndpointState? ReadEndpoint(Endpoint endpoint) => endpoint == Endpoint.Master ? new(1, false, Default, Default) : null;
         public void SetSessionMute(string key, bool muted) { }
         public void SetSessionBalance(string key, float balance) { }
         public void SetEndpointVolume(Endpoint endpoint, float volume) { }
