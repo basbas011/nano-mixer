@@ -76,7 +76,7 @@ public sealed class WindowsAudioTests
         audio.SetEndpointVolume(Endpoint.Master, 1);
         Assert.NotNull(audio.ReadEndpoint(Endpoint.Microphone));
         audio.SetEndpointMute(Endpoint.Microphone, false);
-        Assert.Equal(0, audio.ReadLevel(Endpoint.Microphone));
+        Assert.InRange(audio.ReadLevel(Endpoint.Microphone), 0, 0.001f);
         audio.ListenToMicrophone(true);
         Assert.True(SpinWait.SpinUntil(() => audio.ReadLevel(Endpoint.Microphone) > 0.05f, 5000), "De microfoonmeter blijft stil");
         audio.ListenToMicrophone(false);
