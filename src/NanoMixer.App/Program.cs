@@ -22,7 +22,7 @@ public static class Program
     {
         if (!OperatingSystem.IsWindows())
         {
-            Console.Error.WriteLine("Nano mixer werkt alleen op Windows.");
+            Console.Error.WriteLine("Nano mixer only runs on Windows.");
             return;
         }
 
@@ -32,7 +32,7 @@ public static class Program
             return;
         }
 
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write(e.ExceptionObject.ToString() ?? "Onbekende fout");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write(e.ExceptionObject.ToString() ?? "Unknown error");
         // Na een herstart is de vorige app misschien nog aan het afsluiten.
         var patience = DateTime.UtcNow + TimeSpan.FromSeconds(args.Contains(Restarted) ? 15 : 0);
         EventWaitHandle show;

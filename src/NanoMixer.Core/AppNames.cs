@@ -12,7 +12,7 @@ public static class AppNames
         ["spotify.exe"] = "Spotify",
         ["discord.exe"] = "Discord",
         ["steam.exe"] = "Steam",
-        ["steamwebhelper.exe"] = "Steam (webvenster)",
+        ["steamwebhelper.exe"] = Lang.T("Steam (web view)", "Steam (webvenster)"),
         ["ms-teams.exe"] = "Teams",
         ["vlc.exe"] = "VLC",
         ["obs64.exe"] = "OBS",

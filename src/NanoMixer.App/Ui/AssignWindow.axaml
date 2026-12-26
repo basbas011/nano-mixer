@@ -1,19 +1,20 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:NanoMixer.App.Ui"
         x:Class="NanoMixer.App.Ui.AssignWindow" Icon="avares://NanoMixer/Assets/icon.ico"
         Width="560" Height="740" MinWidth="440" MinHeight="420" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
   <DockPanel Margin="24,20,24,22">
     <StackPanel DockPanel.Dock="Top" Spacing="6">
       <TextBlock x:Name="Question" Classes="heading" FontSize="28" />
-      <TextBlock x:Name="Hint" Text="Je kunt er meerdere apps op zetten." Foreground="{StaticResource Soft}" />
+      <TextBlock x:Name="Hint" Text="{ui:T En='You can put several apps on it.', Nl='Je kunt er meerdere apps op zetten.'}" Foreground="{StaticResource Soft}" />
       <StackPanel x:Name="Roles" Margin="0,8,0,0">
-        <RadioButton x:Name="ChannelBalance" GroupName="Role" Content="Balans links/rechts van de schuif eronder" />
-        <RadioButton x:Name="MasterBalance" GroupName="Role" Content="Balans links/rechts van al het geluid" />
-        <RadioButton x:Name="Volume" GroupName="Role" Content="Volume van een app" />
+        <RadioButton x:Name="ChannelBalance" GroupName="Role" Content="{ui:T En='Left/right balance of the fader below it', Nl='Balans links/rechts van de schuif eronder'}" />
+        <RadioButton x:Name="MasterBalance" GroupName="Role" Content="{ui:T En='Left/right balance of all sound', Nl='Balans links/rechts van al het geluid'}" />
+        <RadioButton x:Name="Volume" GroupName="Role" Content="{ui:T En='Volume of an app', Nl='Volume van een app'}" />
       </StackPanel>
     </StackPanel>
     <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
-      <Button x:Name="DoneButton" DockPanel.Dock="Right" Classes="flat primary" Content="Klaar" IsDefault="True" IsCancel="True" />
-      <Button x:Name="BrowseButton" Classes="flat" Content="Ander programma zoeken" />
+      <Button x:Name="DoneButton" DockPanel.Dock="Right" Classes="flat primary" Content="{ui:T En='Done', Nl='Klaar'}" IsDefault="True" IsCancel="True" />
+      <Button x:Name="BrowseButton" Classes="flat" Content="{ui:T En='Browse for a program', Nl='Ander programma zoeken'}" />
     </DockPanel>
     <ScrollViewer x:Name="Choices" Margin="0,8,0,0">
       <StackPanel x:Name="List" Margin="0,0,14,0" />

@@ -1,16 +1,17 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="NanoMixer.App.Ui.MiniBar" Title="Nano mixer schuifjes" SizeToContent="Width" Height="48" CanResize="False"
+        xmlns:ui="using:NanoMixer.App.Ui"
+        x:Class="NanoMixer.App.Ui.MiniBar" Title="{ui:T En='Nano mixer faders', Nl='Nano mixer schuifjes'}" SizeToContent="Width" Height="48" CanResize="False"
         WindowDecorations="None" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
         Background="Transparent" TransparencyLevelHint="Transparent">
   <Border Background="#F01C1C1F" CornerRadius="6" Padding="4,0,8,0">
     <StackPanel Orientation="Horizontal">
-      <Border x:Name="Grip" Width="14" Background="Transparent" Cursor="SizeWestEast" ToolTip.Tip="Sleep om te verplaatsen, ook naar een ander scherm">
+      <Border x:Name="Grip" Width="14" Background="Transparent" Cursor="SizeWestEast" ToolTip.Tip="{ui:T En='Drag to move, also to another screen', Nl='Sleep om te verplaatsen, ook naar een ander scherm'}">
         <Rectangle Width="2" Height="18" Fill="#6B6B73" />
       </Border>
       <StackPanel x:Name="Items" Orientation="Horizontal" Spacing="6" />
       <Button x:Name="OpenKey" Width="28" Height="36" MinHeight="0" Padding="0" Margin="4,0,-4,0" Background="Transparent" Focusable="False"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-              ToolTip.Tip="Nano mixer openen" AutomationProperties.Name="Nano mixer openen">
+              ToolTip.Tip="{ui:T En='Open Nano mixer', Nl='Nano mixer openen'}" AutomationProperties.Name="{ui:T En='Open Nano mixer', Nl='Nano mixer openen'}">
         <Path Stroke="#D0D0D6" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform"
               Data="M12,8.5 A3.5,3.5 0 1 1 11.99,8.5 M12,2 L12,5 M12,19 L12,22 M2,12 L5,12 M19,12 L22,12 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M4.9,19.1 L7,17 M17,7 L19.1,4.9 M12,5 A7,7 0 1 1 11.99,5" />
       </Button>

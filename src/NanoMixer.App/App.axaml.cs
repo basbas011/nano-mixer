@@ -8,6 +8,7 @@ using NanoMixer.App.Audio;
 using NanoMixer.App.Midi;
 using NanoMixer.App.Platform;
 using NanoMixer.App.Ui;
+using NanoMixer.Core;
 
 namespace NanoMixer.App;
 
@@ -42,9 +43,9 @@ public sealed class App : Application
             _main.Hide();
         };
 
-        var open = new NativeMenuItem("Openen");
+        var open = new NativeMenuItem(Lang.T("Open", "Openen"));
         open.Click += (_, _) => ShowMain();
-        var quit = new NativeMenuItem("Afsluiten");
+        var quit = new NativeMenuItem(Lang.T("Quit", "Afsluiten"));
         quit.Click += (_, _) => desktop.Shutdown();
         var tray = new TrayIcon
         {

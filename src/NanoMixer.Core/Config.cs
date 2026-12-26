@@ -22,11 +22,11 @@ public sealed record Target(TargetKind Kind, string? Exe = null)
     [JsonIgnore]
     public string Label => Kind switch
     {
-        TargetKind.Master => "Hoofdvolume",
-        TargetKind.Microphone => "Microfoon",
+        TargetKind.Master => Lang.T("Master volume", "Hoofdvolume"),
+        TargetKind.Microphone => Lang.T("Microphone", "Microfoon"),
         TargetKind.Games => "Games",
-        TargetKind.SystemSounds => "Windows-geluiden",
-        TargetKind.OtherApps => "Overige apps",
+        TargetKind.SystemSounds => Lang.T("System sounds", "Windows-geluiden"),
+        TargetKind.OtherApps => Lang.T("Other apps", "Overige apps"),
         _ => AppNames.Friendly(Exe ?? "?"),
     };
 }
@@ -48,9 +48,9 @@ public enum ControlRole
 public sealed record ControlConfig(IReadOnlyList<Target> Targets, double? Position = null, ControlRole Role = ControlRole.Volume)
 {
     [JsonIgnore]
-    public string Label => Role == ControlRole.ChannelBalance ? "Balans"
-        : Role == ControlRole.MasterBalance ? "Balans alles"
-        : Targets.Count == 0 ? "Leeg"
+    public string Label => Role == ControlRole.ChannelBalance ? Lang.T("Balance", "Balans")
+        : Role == ControlRole.MasterBalance ? Lang.T("Master balance", "Balans alles")
+        : Targets.Count == 0 ? Lang.T("Empty", "Leeg")
         : string.Join(" + ", Targets.Select(t => t.Label));
 }
 

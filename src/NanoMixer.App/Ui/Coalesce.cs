@@ -31,6 +31,6 @@ internal static class Coalesce
     {
         if (milliseconds < _latest) return;
         _latest = milliseconds * 2;
-        Log.Write($"Traag: het scherm liep {milliseconds:0} ms achter");
+        Log.Write($"Slow: the window lagged {milliseconds:0} ms behind");
     }
 }

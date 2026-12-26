@@ -23,12 +23,12 @@ public static class NanoKontrol2
     public const int MarkerLeft = 61;
     public const int MarkerRight = 62;
 
-    public static IReadOnlyList<(int Cc, string Name)> TransportButtons { get; } =
+    public static IReadOnlyList<(int Cc, string Name)> TransportButtons =>
     [
-        (Play, "Play"), (Stop, "Stop"), (Rewind, "Terugspoelen"), (FastForward, "Vooruitspoelen"),
-        (Record, "Opnemen (rondje)"), (Cycle, "Cycle"),
-        (TrackLeft, "Track links"), (TrackRight, "Track rechts"),
-        (MarkerSet, "Marker Set"), (MarkerLeft, "Marker links"), (MarkerRight, "Marker rechts"),
+        (Play, "Play"), (Stop, "Stop"), (Rewind, Lang.T("Rewind", "Terugspoelen")), (FastForward, Lang.T("Fast forward", "Vooruitspoelen")),
+        (Record, Lang.T("Record (circle)", "Opnemen (rondje)")), (Cycle, "Cycle"),
+        (TrackLeft, Lang.T("Track left", "Track links")), (TrackRight, Lang.T("Track right", "Track rechts")),
+        (MarkerSet, "Marker Set"), (MarkerLeft, Lang.T("Marker left", "Marker links")), (MarkerRight, Lang.T("Marker right", "Marker rechts")),
     ];
 
     /// <summary>Kiest de MIDI-ingang: de naam die de gebruiker koos, of anders de eerste die op een nanoKONTROL2 lijkt.</summary>

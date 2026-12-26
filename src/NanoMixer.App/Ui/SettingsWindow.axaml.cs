@@ -9,25 +9,25 @@ namespace NanoMixer.App.Ui;
 
 public sealed partial class SettingsWindow : Window
 {
-    private static readonly (ButtonActionKind Kind, string Text)[] ChannelActions =
+    private static (ButtonActionKind Kind, string Text)[] ChannelActions =>
     [
-        (ButtonActionKind.None, "Niets doen"),
-        (ButtonActionKind.SoloChannel, "Alleen dit kanaal (solo)"),
-        (ButtonActionKind.MuteChannel, "Kanaal dempen"),
-        (ButtonActionKind.AssignFocusedApp, "Actieve app koppelen"),
+        (ButtonActionKind.None, Lang.T("Do nothing", "Niets doen")),
+        (ButtonActionKind.SoloChannel, Lang.T("Solo this channel", "Alleen dit kanaal (solo)")),
+        (ButtonActionKind.MuteChannel, Lang.T("Mute this channel", "Kanaal dempen")),
+        (ButtonActionKind.AssignFocusedApp, Lang.T("Assign active app", "Actieve app koppelen")),
     ];
 
-    private static readonly (ButtonActionKind Kind, string Text)[] GeneralActions =
+    private static (ButtonActionKind Kind, string Text)[] GeneralActions =>
     [
-        (ButtonActionKind.None, "Niets doen"),
-        (ButtonActionKind.MediaPlayPause, "Afspelen of pauzeren"),
-        (ButtonActionKind.MediaNext, "Volgende nummer"),
-        (ButtonActionKind.MediaPrevious, "Vorige nummer"),
-        (ButtonActionKind.MediaStop, "Muziek stoppen"),
-        (ButtonActionKind.MuteMaster, "Alles dempen"),
-        (ButtonActionKind.MuteMicrophone, "Microfoon dempen"),
-        (ButtonActionKind.SwitchOutput, "Wisselen van uitvoer"),
-        (ButtonActionKind.ResetBalance, "Balans naar het midden"),
+        (ButtonActionKind.None, Lang.T("Do nothing", "Niets doen")),
+        (ButtonActionKind.MediaPlayPause, Lang.T("Play or pause", "Afspelen of pauzeren")),
+        (ButtonActionKind.MediaNext, Lang.T("Next track", "Volgende nummer")),
+        (ButtonActionKind.MediaPrevious, Lang.T("Previous track", "Vorige nummer")),
+        (ButtonActionKind.MediaStop, Lang.T("Stop music", "Muziek stoppen")),
+        (ButtonActionKind.MuteMaster, Lang.T("Mute everything", "Alles dempen")),
+        (ButtonActionKind.MuteMicrophone, Lang.T("Mute microphone", "Microfoon dempen")),
+        (ButtonActionKind.SwitchOutput, Lang.T("Switch output", "Wisselen van uitvoer")),
+        (ButtonActionKind.ResetBalance, Lang.T("Center the balance", "Balans naar het midden")),
     ];
 
     private readonly IMixer _mixer = null!;
@@ -43,7 +43,7 @@ public sealed partial class SettingsWindow : Window
         _mixer = mixer;
         var config = mixer.Snapshot.Config;
 
-        foreach (var (name, first) in new[] { ("S-knoppen", NanoKontrol2.SoloBase), ("M-knoppen", NanoKontrol2.MuteBase), ("R-knoppen", NanoKontrol2.RecBase) })
+        foreach (var (name, first) in new[] { (Lang.T("S buttons", "S-knoppen"), NanoKontrol2.SoloBase), (Lang.T("M buttons", "M-knoppen"), NanoKontrol2.MuteBase), (Lang.T("R buttons", "R-knoppen"), NanoKontrol2.RecBase) })
             AddButton(name, first, MixerConfig.FaderCount, ChannelActions);
         foreach (var (cc, name) in NanoKontrol2.TransportButtons) AddButton(name, cc, 1, GeneralActions);
 
@@ -98,15 +98,15 @@ public sealed partial class SettingsWindow : Window
     {
         var devices = _mixer.MidiDevices;
         MidiNote.Text = devices.Count == 0
-            ? "Windows meldt nu geen enkel MIDI-apparaat."
-            : "Windows meldt: " + string.Join(", ", devices) + ".";
+            ? Lang.T("Windows reports no MIDI devices right now.", "Windows meldt nu geen enkel MIDI-apparaat.")
+            : Lang.T("Windows reports: ", "Windows meldt: ") + string.Join(", ", devices) + ".";
         var chosen = _mixer.Snapshot.Config.MidiDevice;
         // Een gekozen apparaat blijft in de lijst staan, ook als het even los is.
         List<string?> options = [null, .. devices.Concat(chosen is null ? [] : [chosen]).Distinct()];
         if (_midi.Count > 0 && options.SequenceEqual(_midi)) return;
         _fillingMidi = true;
         _midi = options;
-        MidiBox.ItemsSource = options.Select(o => o ?? "Zoek zelf de nanoKONTROL2").ToList();
+        MidiBox.ItemsSource = options.Select(o => o ?? Lang.T("Find the nanoKONTROL2 automatically", "Zoek zelf de nanoKONTROL2")).ToList();
         MidiBox.SelectedIndex = options.IndexOf(chosen);
         _fillingMidi = false;
     }
@@ -158,7 +158,7 @@ public sealed partial class SettingsWindow : Window
         _shown = signature;
 
         GameList.Children.Clear();
-        if (apps.Count == 0) GameList.Children.Add(new TextBlock { Text = "Start een game of app met geluid, dan verschijnt hij hier.", Margin = new(0, 8) });
+        if (apps.Count == 0) GameList.Children.Add(new TextBlock { Text = Lang.T("Start a game or app that plays sound and it will show up here.", "Start een game of app met geluid, dan verschijnt hij hier."), Margin = new(0, 8) });
         foreach (var (exe, isGame) in apps)
         {
             var box = new CheckBox { Content = AppNames.Friendly(exe), IsChecked = isGame };
@@ -177,7 +177,7 @@ public sealed partial class SettingsWindow : Window
         FolderList.Children.Clear();
         foreach (var folder in state.Config.GameFolders)
         {
-            var remove = new Button { Content = "Weghalen", Classes = { "flat" }, Height = 36 };
+            var remove = new Button { Content = Lang.T("Remove", "Weghalen"), Classes = { "flat" }, Height = 36 };
             remove.Click += (_, _) => Edit(c => c with { GameFolders = [.. c.GameFolders.Where(f => f != folder)] });
             DockPanel.SetDock(remove, Dock.Right);
             FolderList.Children.Add(new DockPanel
@@ -190,7 +190,7 @@ public sealed partial class SettingsWindow : Window
 
     private async Task PickFolder()
     {
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Map met games" });
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Lang.T("Games folder", "Map met games") });
         if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } path) return;
         Edit(c => c.GameFolders.Contains(path) ? c : c with { GameFolders = [.. c.GameFolders, path] });
     }

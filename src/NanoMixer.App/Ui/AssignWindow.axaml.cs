@@ -26,8 +26,8 @@ public sealed partial class AssignWindow : Window
         _mixer = mixer;
         _control = control;
         var isKnob = control >= MixerConfig.FaderCount;
-        Title = isKnob ? $"Draaiknop {control - MixerConfig.FaderCount + 1}" : $"Schuif {control + 1}";
-        Question.Text = $"Wat regelt {Title.ToLowerInvariant()}?";
+        Title = isKnob ? Lang.T($"Knob {control - MixerConfig.FaderCount + 1}", $"Draaiknop {control - MixerConfig.FaderCount + 1}") : Lang.T($"Fader {control + 1}", $"Schuif {control + 1}");
+        Question.Text = Lang.T($"What does {Title.ToLowerInvariant()} control?", $"Wat regelt {Title.ToLowerInvariant()}?");
         Roles.IsVisible = isKnob;
         Hint.IsVisible = !isKnob;
 
@@ -66,9 +66,9 @@ public sealed partial class AssignWindow : Window
             .Concat(_browsed).Concat(AppNames.Suggestions).Distinct().Where(e => !running.Contains(e)).ToList();
         (string Heading, IEnumerable<Target> Targets)[] groups =
         [
-            ("Apps met geluid", running.Select(Target.App)),
-            ("Vast onderdeel", Fixed.Select(k => new Target(k))),
-            ("Andere apps", others.Select(Target.App)),
+            (Lang.T("Apps playing sound", "Apps met geluid"), running.Select(Target.App)),
+            (Lang.T("Built in", "Vast onderdeel"), Fixed.Select(k => new Target(k))),
+            (Lang.T("More apps", "Andere apps"), others.Select(Target.App)),
         ];
 
         var rows = groups.SelectMany(g => g.Targets).Select(t => (Target: t, Control: ControlOf(state, t))).ToDictionary(r => r.Target, r => r.Control);
@@ -109,9 +109,9 @@ public sealed partial class AssignWindow : Window
         {
             Classes = { "soft" },
             VerticalAlignment = VerticalAlignment.Center,
-            Text = control is null ? state.Apps.Any(a => a.IsGame && a.Exe == target.Exe) ? "telt als game" : ""
+            Text = control is null ? state.Apps.Any(a => a.IsGame && a.Exe == target.Exe) ? Lang.T("counts as a game", "telt als game") : ""
                 : here ? ""
-                : control < MixerConfig.FaderCount ? $"nu op schuif {control + 1}" : $"nu op draaiknop {control - MixerConfig.FaderCount + 1}",
+                : control < MixerConfig.FaderCount ? Lang.T($"now on fader {control + 1}", $"nu op schuif {control + 1}") : Lang.T($"now on knob {control - MixerConfig.FaderCount + 1}", $"nu op draaiknop {control - MixerConfig.FaderCount + 1}"),
         };
         DockPanel.SetDock(note, Dock.Right);
         return new Border
@@ -134,8 +134,8 @@ public sealed partial class AssignWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Kies een programma",
-            FileTypeFilter = [new FilePickerFileType("Programma's") { Patterns = ["*.exe"] }],
+            Title = Lang.T("Choose a program", "Kies een programma"),
+            FileTypeFilter = [new FilePickerFileType(Lang.T("Programs", "Programma's")) { Patterns = ["*.exe"] }],
         });
         if (files.Count == 0) return;
         var target = Target.App(files[0].Name);

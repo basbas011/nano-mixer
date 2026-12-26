@@ -1,36 +1,37 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="NanoMixer.App.Ui.SettingsWindow" Title="Instellingen" Icon="avares://NanoMixer/Assets/icon.ico"
+        xmlns:ui="using:NanoMixer.App.Ui"
+        x:Class="NanoMixer.App.Ui.SettingsWindow" Title="{ui:T En='Settings', Nl='Instellingen'}" Icon="avares://NanoMixer/Assets/icon.ico"
         Width="820" Height="760" MinWidth="700" MinHeight="420" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
   <DockPanel Margin="28,22,28,22">
-    <Button x:Name="DoneButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0" Classes="flat primary" Content="Klaar" IsCancel="True" />
+    <Button x:Name="DoneButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0" Classes="flat primary" Content="{ui:T En='Done', Nl='Klaar'}" IsCancel="True" />
     <ScrollViewer>
       <StackPanel Margin="0,0,16,0">
-        <TextBlock Classes="heading" Text="MIDI-apparaat" Margin="0,0,0,8" />
-        <ComboBox x:Name="MidiBox" Width="420" Height="40" AutomationProperties.Name="MIDI-apparaat" />
+        <TextBlock Classes="heading" Text="{ui:T En='MIDI device', Nl='MIDI-apparaat'}" Margin="0,0,0,8" />
+        <ComboBox x:Name="MidiBox" Width="420" Height="40" AutomationProperties.Name="{ui:T En='MIDI device', Nl='MIDI-apparaat'}" />
         <TextBlock x:Name="MidiNote" Classes="soft" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,28" />
 
-        <TextBlock Classes="heading" Text="Wat doen de knoppen?" Margin="0,0,0,12" />
+        <TextBlock Classes="heading" Text="{ui:T En='What do the buttons do?', Nl='Wat doen de knoppen?'}" Margin="0,0,0,12" />
         <UniformGrid x:Name="ButtonGrid" Columns="2" ColumnSpacing="20" RowSpacing="8" />
         <TextBlock Classes="soft" FontSize="15" TextWrapping="Wrap" Margin="0,12,0,0"
-                   Text="Bij “Actieve app koppelen” druk je op de knop terwijl een app voor je staat. Die app zit dan op die schuif; nog een keer drukken haalt hem er weer af." />
+                   Text="{ui:T En='With “Assign active app”, press the button while an app is in front. That app then sits on that fader; press again to take it off.', Nl='Bij “Actieve app koppelen” druk je op de knop terwijl een app voor je staat. Die app zit dan op die schuif; nog een keer drukken haalt hem er weer af.'}" />
 
-        <TextBlock Classes="heading" Text="Tussen welke uitvoer wissel je?" Margin="0,28,0,4" />
-        <TextBlock Classes="soft" FontSize="15" TextWrapping="Wrap" Text="Voor de knop met “Wisselen van uitvoer”, standaard Cycle. Kies je niets, dan gaat hij ze allemaal langs." />
+        <TextBlock Classes="heading" Text="{ui:T En='Which outputs do you switch between?', Nl='Tussen welke uitvoer wissel je?'}" Margin="0,28,0,4" />
+        <TextBlock Classes="soft" FontSize="15" TextWrapping="Wrap" Text="{ui:T En='For the button set to “Switch output”, Cycle by default. If you choose none, it goes through all of them.', Nl='Voor de knop met “Wisselen van uitvoer”, standaard Cycle. Kies je niets, dan gaat hij ze allemaal langs.'}" />
         <StackPanel x:Name="OutputList" Margin="0,6,0,0" />
 
-        <TextBlock Classes="heading" Text="Welke apps zijn games?" Margin="0,28,0,4" />
-        <TextBlock Classes="soft" FontSize="15" Text="Steam, Epic, Xbox en andere winkels gaan vanzelf." />
+        <TextBlock Classes="heading" Text="{ui:T En='Which apps are games?', Nl='Welke apps zijn games?'}" Margin="0,28,0,4" />
+        <TextBlock Classes="soft" FontSize="15" Text="{ui:T En='Steam, Epic, Xbox and other stores are detected automatically.', Nl='Steam, Epic, Xbox en andere winkels gaan vanzelf.'}" />
         <StackPanel x:Name="GameList" Margin="0,6,0,0" />
         <StackPanel x:Name="FolderList" />
-        <Button x:Name="AddFolder" Classes="flat" Content="Map met games toevoegen" Margin="0,8,0,0" />
+        <Button x:Name="AddFolder" Classes="flat" Content="{ui:T En='Add a games folder', Nl='Map met games toevoegen'}" Margin="0,8,0,0" />
 
-        <TextBlock Classes="heading" Text="Algemeen" Margin="0,28,0,4" />
-        <CheckBox x:Name="AutostartBox" Content="Starten met Windows" />
-        <CheckBox x:Name="MinimizedBox" Content="Starten zonder venster" />
-        <CheckBox x:Name="MiniBarBox" Content="Mini-schuifjes bij de taakbalk" />
-        <CheckBox x:Name="MicrophoneBox" Content="Microfoonmeter altijd laten bewegen (er wordt niets opgenomen)" />
-        <CheckBox x:Name="LedBox" Content="Lampjes op de nanoKONTROL2 aansturen" />
-        <CheckBox x:Name="CurveBox" Content="Natuurlijk volumeverloop (fijner regelen bij zacht geluid)" />
+        <TextBlock Classes="heading" Text="{ui:T En='General', Nl='Algemeen'}" Margin="0,28,0,4" />
+        <CheckBox x:Name="AutostartBox" Content="{ui:T En='Start with Windows', Nl='Starten met Windows'}" />
+        <CheckBox x:Name="MinimizedBox" Content="{ui:T En='Start without a window', Nl='Starten zonder venster'}" />
+        <CheckBox x:Name="MiniBarBox" Content="{ui:T En='Mini faders by the taskbar', Nl='Mini-schuifjes bij de taakbalk'}" />
+        <CheckBox x:Name="MicrophoneBox" Content="{ui:T En='Keep the microphone meter live (nothing is recorded)', Nl='Microfoonmeter altijd laten bewegen (er wordt niets opgenomen)'}" />
+        <CheckBox x:Name="LedBox" Content="{ui:T En='Control the nanoKONTROL2 lights', Nl='Lampjes op de nanoKONTROL2 aansturen'}" />
+        <CheckBox x:Name="CurveBox" Content="{ui:T En='Natural volume curve (finer control at low volume)', Nl='Natuurlijk volumeverloop (fijner regelen bij zacht geluid)'}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

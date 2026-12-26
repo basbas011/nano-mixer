@@ -20,20 +20,33 @@ UninstallDisplayIcon={app}\NanoMixer.exe
 OutputDir=..\publish
 OutputBaseFilename=NanoMixer-Setup
 WizardStyle=modern
+ShowLanguageDialog=no
 ; De app sluit zichzelf netjes af, zie SluitNanoMixer.
 CloseApplications=no
 ; De exe is zelf al ingepakt.
 Compression=none
 
 [Languages]
+; Engels staat voorop: dat krijgt iedereen van wie de taal hier niet bij staat.
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
 
+[CustomMessages]
+en.Autostart=Start with Windows
+nl.Autostart=Starten met Windows
+en.Bureaublad=Desktop shortcut
+nl.Bureaublad=Snelkoppeling op het bureaublad
+en.Starten=Start Nano mixer
+nl.Starten=Nano mixer starten
+
 [Tasks]
-Name: "autostart"; Description: "Starten met Windows"
-Name: "bureaublad"; Description: "Snelkoppeling op het bureaublad"; Flags: unchecked
+Name: "autostart"; Description: "{cm:Autostart}"
+Name: "bureaublad"; Description: "{cm:Bureaublad}"; Flags: unchecked
 
 [Files]
 Source: "..\publish\NanoMixer.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Nano mixer"; Filename: "{app}\NanoMixer.exe"
@@ -44,7 +57,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "NanoMixer"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
-Filename: "{app}\NanoMixer.exe"; Description: "Nano mixer starten"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\NanoMixer.exe"; Description: "{cm:Starten}"; Flags: postinstall nowait skipifsilent
 
 [Code]
 procedure SluitNanoMixer(Exe: String);

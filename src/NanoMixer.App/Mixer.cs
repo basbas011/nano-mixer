@@ -165,7 +165,7 @@ public sealed class MixerHost : IMixer, IDisposable
             _moves.Clear();
         }
         _lastMove = Stopwatch.GetTimestamp();
-        Timed("schuiven", () =>
+        Timed("moving faders", () =>
         {
             foreach (var (control, position) in moves) Engine.SetPosition(control, position);
         });
@@ -221,8 +221,8 @@ public sealed class MixerHost : IMixer, IDisposable
             {
                 _refreshNow = false;
                 if (ticks++ % GameListEveryTicks == 0) Guard(() => Engine.SetWindowsGames(_desktop.WindowsGames()));
-                Guard(() => Timed("geluid verversen", () => Refresh(audio)));
-                Guard(() => Timed("MIDI controleren", _controller.Poll));
+                Guard(() => Timed("refreshing audio", () => Refresh(audio)));
+                Guard(() => Timed("checking MIDI", _controller.Poll));
                 due = nextTick.Elapsed + RefreshInterval;
                 unpublished = true;
             }
@@ -235,7 +235,7 @@ public sealed class MixerHost : IMixer, IDisposable
             }
             if (LevelsChanged is { } levelsChanged && nextTick.Elapsed >= meterDue)
             {
-                Guard(() => Timed("geluid meten", () =>
+                Guard(() => Timed("reading levels", () =>
                 {
                     _levels = Engine.ReadLevels(audio.ReadLevel, audio.ReadLevel);
                     _microphoneLevel = audio.ReadLevel(Endpoint.Microphone);
@@ -335,7 +335,7 @@ public sealed class MixerHost : IMixer, IDisposable
         var elapsed = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         if (elapsed < SlowMilliseconds || elapsed < _slowest.GetValueOrDefault(name) * 2) return;
         _slowest[name] = elapsed;
-        Log.Write($"Traag: {name} duurde {elapsed} ms");
+        Log.Write($"Slow: {name} took {elapsed} ms");
     }
 
     private static void Guard(Action action)
