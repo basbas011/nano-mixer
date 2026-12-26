@@ -87,6 +87,7 @@ public interface IDesktop
 public sealed class MixerHost : IMixer, IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(15);
     private static readonly TimeSpan MeterInterval = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(2);
     private const int GameListEveryTicks = 30;
@@ -203,6 +204,7 @@ public sealed class MixerHost : IMixer, IDisposable
         var nextTick = Stopwatch.StartNew();
         var due = TimeSpan.Zero;
         var meterDue = TimeSpan.Zero;
+        var publishDue = TimeSpan.Zero;
         var unpublished = true;
         while (!_queue.IsCompleted)
         {
@@ -224,20 +226,22 @@ public sealed class MixerHost : IMixer, IDisposable
                 due = nextTick.Elapsed + RefreshInterval;
                 unpublished = true;
             }
-            if (_queue.Count == 0)
+            // Bij snel schuiven is de wachtrij zelden leeg; het scherm moet dan toch bijblijven.
+            if (unpublished && (_queue.Count == 0 || nextTick.Elapsed >= publishDue))
             {
-                if (unpublished) Guard(Publish);
+                Guard(Publish);
                 unpublished = false;
-                if (LevelsChanged is { } levelsChanged && nextTick.Elapsed >= meterDue)
+                publishDue = nextTick.Elapsed + FrameInterval;
+            }
+            if (LevelsChanged is { } levelsChanged && nextTick.Elapsed >= meterDue)
+            {
+                Guard(() => Timed("geluid meten", () =>
                 {
-                    Guard(() => Timed("geluid meten", () =>
-                    {
-                        _levels = Engine.ReadLevels(audio.ReadLevel, audio.ReadLevel);
-                        _microphoneLevel = audio.ReadLevel(Endpoint.Microphone);
-                    }));
-                    levelsChanged();
-                    meterDue = nextTick.Elapsed + MeterInterval;
-                }
+                    _levels = Engine.ReadLevels(audio.ReadLevel, audio.ReadLevel);
+                    _microphoneLevel = audio.ReadLevel(Endpoint.Microphone);
+                }));
+                levelsChanged();
+                meterDue = nextTick.Elapsed + MeterInterval;
             }
             if (DateTime.UtcNow - _dirtySince > SaveDelay) Guard(Save);
         }

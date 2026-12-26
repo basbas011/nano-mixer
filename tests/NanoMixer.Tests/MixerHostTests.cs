@@ -33,6 +33,25 @@ public sealed class MixerHostTests : IDisposable
     }
 
     [Fact]
+    public void Het_scherm_krijgt_tijdens_snel_schuiven_steeds_de_nieuwe_stand()
+    {
+        var shown = new HashSet<double>();
+        _host.Changed += () => shown.Add(_host.Snapshot.Controls[0].Position);
+        var stop = false;
+        // Zonder pauze: er staat altijd alweer een nieuwe stand klaar.
+        var moving = new Thread(() =>
+        {
+            for (var i = 0; !Volatile.Read(ref stop); i++) _controller.Send(0, i % 128);
+        });
+        moving.Start();
+        Thread.Sleep(1000);
+        var during = shown.Count;
+        Volatile.Write(ref stop, true);
+        moving.Join();
+        Assert.True(during > 10, $"Maar {during} standen getoond");
+    }
+
+    [Fact]
     public void Verversen_wacht_tijdens_het_schuiven_en_gaat_daarna_door()
     {
         _controller.Send(0, 1);
