@@ -51,6 +51,23 @@ public sealed class ReconnectTests
 
     [Fact]
     [SupportedOSPlatform("windows")]
+    public void Windows_geeft_de_schermen_met_hun_taakbalk()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Alleen op Windows");
+        var primary = Monitors.Find(null);
+        Assert.NotNull(primary);
+        Assert.True(primary.IsPrimary);
+        Assert.StartsWith(@"\\.\DISPLAY", primary.Name);
+        Assert.Equal(primary, Monitors.Find(primary.Name));
+        Assert.Equal(primary, Monitors.Find("een scherm dat er niet is"));
+        Assert.InRange(primary.Taskbar!.Value.Height, 20, 100);
+        Assert.Equal(primary.Bounds.Right, primary.Taskbar.Value.Right);
+        Assert.NotNull(Monitors.UnderCursor(out _));
+        Monitors.HasFullScreen(primary);
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
     public void Windows_geeft_usb_en_midi_lijsten_zonder_fout()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Alleen op Windows");

@@ -8,8 +8,8 @@ using NanoMixer.App.Ui;
 namespace NanoMixer.App.Platform;
 
 /// <summary>
-/// Houdt de mini-balk op zijn plek over de taakbalk. Windows 11 laat apps niet meer echt in de taakbalk
-/// zetten, dus dit is een eigen venster dat erboven zweeft en verdwijnt zodra iets schermvullend draait.
+/// Houdt de mini-balk op zijn plek over de taakbalk van het gekozen scherm. Windows 11 laat apps niet meer echt in de
+/// taakbalk zetten, dus dit is een eigen venster dat erboven zweeft en verdwijnt zodra iets dat scherm vult.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed partial class TaskbarDock
@@ -18,7 +18,8 @@ internal sealed partial class TaskbarDock
     private readonly MiniBar _bar;
     private readonly IMixer _mixer;
     private readonly DispatcherTimer _timer;
-    private int? _dragOffset;
+    private (string Screen, int Offset)? _dropped;
+    private bool _dragging;
     private double _grabX;
 
     public TaskbarDock(MiniBar bar, IMixer mixer)
@@ -42,17 +43,19 @@ internal sealed partial class TaskbarDock
         bar.SizeChanged += (_, _) => Place();
         bar.DragHandle.PointerPressed += (_, e) =>
         {
+            if (!e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed) return;
             _grabX = e.GetPosition(bar).X;
-            _dragOffset = _mixer.Snapshot.Config.MiniBarOffset ?? 0;
+            _dragging = true;
             e.Pointer.Capture(bar.DragHandle);
         };
-        bar.DragHandle.PointerMoved += (_, e) => Drag(e);
-        bar.DragHandle.PointerReleased += (_, e) =>
+        bar.DragHandle.PointerMoved += (_, _) => Drag();
+        bar.DragHandle.PointerReleased += (_, e) => e.Pointer.Capture(null);
+        bar.DragHandle.PointerCaptureLost += (_, _) =>
         {
-            e.Pointer.Capture(null);
-            if (_dragOffset is not { } offset) return;
-            _dragOffset = null;
-            _mixer.Do(engine => engine.UpdateConfig(engine.Config with { MiniBarOffset = offset }));
+            _dragging = false;
+            if (_dropped is not { } place) return;
+            _dropped = null;
+            _mixer.Do(engine => engine.UpdateConfig(engine.Config with { MiniBarScreen = place.Screen, MiniBarOffset = place.Offset }));
         };
     }
 
@@ -60,88 +63,37 @@ internal sealed partial class TaskbarDock
 
     private int Width => (int)Math.Ceiling(_bar.Bounds.Width * _bar.RenderScaling);
 
-    private void Drag(PointerEventArgs e)
+    private void Drag()
     {
-        if (_dragOffset is null || Taskbar() is not { } taskbar) return;
-        var x = _bar.PointToScreen(e.GetPosition(_bar)).X - (int)(_grabX * _bar.RenderScaling);
-        x = Math.Clamp(x, taskbar.Left, Math.Max(taskbar.Left, taskbar.Right - Width));
-        _dragOffset = taskbar.Right - Width - x;
-        _bar.Position = new PixelPoint(x, _bar.Position.Y);
+        // Ook over de rand naar een ander scherm: de muis bepaalt op welk scherm de balk staat.
+        if (!_dragging || Monitors.UnderCursor(out var cursorX) is not { Taskbar: { } taskbar } monitor) return;
+        var offset = taskbar.Right - Width - (cursorX - (int)(_grabX * _bar.RenderScaling));
+        offset = Math.Clamp(offset, 0, Math.Max(0, taskbar.Width - Width));
+        _dropped = (monitor.Name, offset);
+        MoveTo(taskbar, offset);
     }
 
     private void Place()
     {
-        if (_dragOffset is not null) return;
-        if (Handle is not (var handle and not 0)) return;
-        // Een liggende taakbalk die in beeld is; bij automatisch verbergen schuift hij bijna helemaal van het scherm.
-        var visible = Taskbar() is { } bar && bar.Right - bar.Left > bar.Bottom - bar.Top && !IsHidden(bar) && !FullScreen();
-        if (!visible)
+        if (_dragging || Handle is not (var handle and not 0)) return;
+        var config = _mixer.Snapshot.Config;
+        if (Monitors.Find(config.MiniBarScreen) is not { Taskbar: { } taskbar } monitor || Monitors.HasFullScreen(monitor))
         {
             ShowWindow(handle, 0);
             return;
         }
-        var taskbar = Taskbar()!.Value;
-        var offset = _mixer.Snapshot.Config.MiniBarOffset ?? DefaultOffset(taskbar);
-        var height = (int)(_bar.Bounds.Height * _bar.RenderScaling);
-        var position = new PixelPoint(
-            Math.Max(taskbar.Left, taskbar.Right - Width - offset),
-            taskbar.Top + (taskbar.Bottom - taskbar.Top - height) / 2);
-        if (_bar.Position != position) _bar.Position = position;
+        MoveTo(taskbar, config.MiniBarOffset ?? Monitors.TrayWidth(taskbar) + Gap);
         // De taakbalk zet zichzelf bij een klik bovenop; daarom steeds opnieuw vooraan, zonder focus te pakken.
         const uint noSize = 1, noMove = 2, noActivate = 0x10, show = 0x40;
         SetWindowPos(handle, -1, 0, 0, 0, 0, noSize | noMove | noActivate | show);
     }
 
-    private static int DefaultOffset(Rect taskbar)
+    private void MoveTo(PixelArea taskbar, int offset)
     {
-        var tray = FindWindowEx(FindWindow("Shell_TrayWnd", null), 0, "TrayNotifyWnd", null);
-        return tray != 0 && GetWindowRect(tray, out var r) && r.Left > taskbar.Left ? taskbar.Right - r.Left + Gap : 300;
+        var height = (int)(_bar.Bounds.Height * _bar.RenderScaling);
+        var position = new PixelPoint(Math.Max(taskbar.Left, taskbar.Right - Width - offset), taskbar.Top + (taskbar.Height - height) / 2);
+        if (_bar.Position != position) _bar.Position = position;
     }
-
-    private static Rect? Taskbar() =>
-        FindWindow("Shell_TrayWnd", null) is var window and not 0 && GetWindowRect(window, out var rect) ? rect : null;
-
-    private static bool IsHidden(Rect taskbar)
-    {
-        const uint nearest = 2;
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(FindWindow("Shell_TrayWnd", null), nearest), ref info)) return false;
-        return Math.Min(taskbar.Bottom, info.Monitor.Bottom) - Math.Max(taskbar.Top, info.Monitor.Top) < (taskbar.Bottom - taskbar.Top) / 2;
-    }
-
-    /// <summary>Draait er een schermvullende app, game of presentatie?</summary>
-    private static bool FullScreen() => SHQueryUserNotificationState(out var state) == 0 && state is (2 or 3 or 4);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rect
-    {
-        public int Left, Top, Right, Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public Rect Monitor, Work;
-        public uint Flags;
-    }
-
-    [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint FindWindow(string className, string? title);
-
-    [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial nint FindWindowEx(nint parent, nint after, string className, string? title);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetWindowRect(nint window, out Rect rect);
-
-    [LibraryImport("user32.dll")]
-    private static partial nint MonitorFromWindow(nint window, uint flags);
-
-    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -156,7 +108,4 @@ internal sealed partial class TaskbarDock
 
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static partial nint SetWindowLongPtr(nint window, int index, nint value);
-
-    [LibraryImport("shell32.dll")]
-    private static partial int SHQueryUserNotificationState(out int state);
 }

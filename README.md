@@ -8,7 +8,7 @@ Volumemixer per app voor Windows, bediend met een Korg nanoKONTROL2. Gemaakt als
 - **Wisselen van uitvoer** met één knop. Bij Instellingen kies je tussen welke apparaten.
 - **Gaat mee met je uitvoer**: wissel je in Windows van koptelefoon naar speakers, dan krijgt het nieuwe apparaat de stand van je schuiven.
 - **Geluidsmeters**: naast elke schuif en in de mini-balk zie je in groen hoe hard elk kanaal klinkt; rood betekent dat het geluid de limiet raakt. Voor de microfoonmeter luistert de mixer zelf mee zolang de meter in beeld is; er wordt niets opgenomen en je kunt het uitzetten bij Instellingen. Bij een Bluetooth-microfoon beweegt de meter alleen als een ander programma hem gebruikt, omdat het geluid anders naar telefoonkwaliteit zakt.
-- **Mini-schuifjes bij de taakbalk**: klik op een icoon om te dempen, rechtsklik om de mixer te openen, sleep aan het streepje links om te verplaatsen.
+- **Mini-schuifjes bij de taakbalk**: klik op een icoon om te dempen of op het tandwieltje om de mixer te openen. Sleep aan het streepje links om hem te verplaatsen, ook naar een ander scherm. Vult een game of film dat scherm, dan verdwijnt hij even.
 
 ## Installeren
 

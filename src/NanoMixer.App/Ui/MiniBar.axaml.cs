@@ -8,7 +8,7 @@ namespace NanoMixer.App.Ui;
 
 /// <summary>
 /// Kleine icoontjes met schuifjes op de taakbalk. Klik op een icoon om te dempen,
-/// rechtsklik om het grote venster te openen.
+/// het tandwieltje of rechtsklik opent het grote venster.
 /// </summary>
 public sealed partial class MiniBar : Window
 {
@@ -21,6 +21,7 @@ public sealed partial class MiniBar : Window
     {
         _mixer = mixer;
         for (var i = 0; i < MixerConfig.FaderCount; i++) Add(i);
+        OpenKey.Click += (_, _) => open();
         PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed) open();

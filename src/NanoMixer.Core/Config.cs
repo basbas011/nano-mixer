@@ -120,6 +120,9 @@ public sealed record MixerConfig
     /// <summary>Afstand van de mini-balk tot de rechterrand van de taakbalk in pixels; null is direct naast de klok.</summary>
     public int? MiniBarOffset { get; init; }
 
+    /// <summary>Het scherm waar de mini-balk op staat, met de naam van Windows; null is het hoofdscherm.</summary>
+    public string? MiniBarScreen { get; init; }
+
     public static IReadOnlyList<ControlConfig> DefaultControls()
     {
         Target[][] faders =
